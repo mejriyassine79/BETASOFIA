@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BetaSofia prototype</title>
+<meta name="claude:search" content="Prototype cliquable d'un logiciel de gestion pour agences de pare-brise et vitrage automobile, avec des données fictives. On s'y connecte avec une double authentification, puis on parcourt un tableau de bord multi-agences, des dossiers sinistres, la création de devis et de factures électroniques, la liste des impayés avec relances, un planning des poses, des ordres de réparation sur tablette avec photos et signature du client, une prise de rendez-vous en ligne, la gestion des véhicules de courtoisie prêtés aux clients, le rapprochement des achats fournisseurs et un journal des accès. Interface bleu et jaune, façon application métier moderne.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f1f1f1);--mute:light-dark(#5c5c5c,#a6a6a6);
+--line:light-dark(#e7e7e7,#262626);--soft:light-dark(#f5f5f5,#151515);--mint:#FFDD00;--acc:light-dark(#01438F,#FFDD00);
+--side:#01438F;--bad:light-dark(#c8321f,#ff7a66);--warn:light-dark(#9a6a00,#f2c14e);--ok:light-dark(#11804a,#7fe0a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;margin:0;line-height:1.08;font-weight:700}
+h1{font-size:clamp(28px,3.4vw,40px)}h2{font-size:20px}h3{font-size:16px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:9px 14px;min-height:40px}
+button:hover{border-color:var(--ink)}
+button.pri{background:#01438F;color:#fff;border-color:#01438F;font-weight:600}
+button.pri:hover{background:#0b3a78}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.mint{background:var(--mint);color:#0b0b0b;border-color:var(--mint);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{font-size:16px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;width:100%;min-height:44px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+.mono{font-variant-numeric:tabular-nums}
+.muted{color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-weight:500;color:var(--mute);font-size:13px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--soft)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip{display:inline-block;font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.chip.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.chip.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.chip.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.chip.mint{background:var(--mint);color:#0b0b0b}
+
+/* login */
+#login{position:relative;min-height:100%;background:#01438F;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,440px);align-items:center;gap:32px;padding:clamp(20px,4vw,56px);overflow:hidden;isolation:isolate}
+#login .scene{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+#login .intro{color:#fff;align-self:start;max-width:560px;padding-top:clamp(0px,3vh,40px)}
+#login .mark{display:flex;align-items:center;gap:12px;font-family:"Space Grotesk";font-weight:700;font-size:22px}
+#login .mark i{width:40px;height:40px;border-radius:12px;background:#FFDD00;display:grid;place-items:center}
+#login .intro h1{font-size:clamp(40px,5.6vw,76px);color:#FFDD00;margin-top:clamp(24px,6vh,72px);letter-spacing:-.01em}
+#login .intro p{font-size:18px;max-width:28em;color:#dbe6f5;margin:14px 0 0}
+#login .pill{display:inline-block;margin-top:18px;font-size:13px;font-weight:600;color:#01438F;background:#fff;border-radius:99px;padding:6px 12px}
+#login form{background:var(--bg);color:var(--ink);border-radius:24px;padding:clamp(24px,3vw,36px);box-shadow:0 30px 80px rgba(0,10,40,.45);display:flex;flex-direction:column;gap:16px;width:100%;margin:0}
+#login form h2{font-size:28px}
+.stepper{display:flex;gap:8px;font-size:13px;color:var(--mute)}
+.stepper span{flex:1;border-top:4px solid var(--line);padding-top:6px}
+.stepper span.on{border-color:#01438F;color:var(--ink);font-weight:600}
+.stepper span.done{border-color:#FFDD00;color:var(--ink)}
+.fld{position:relative}.fld svg{position:absolute;left:12px;bottom:12px;width:20px;height:20px;color:var(--mute);pointer-events:none}.fld input{padding-left:42px}
+.code{display:flex;gap:8px}.code input{text-align:center;font-size:24px;font-family:"Space Grotesk";padding:8px 0;min-height:56px}
+.trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.trust div{font-size:12.5px;color:var(--mute);display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center}
+.trust b{font-family:"Space Grotesk";font-size:15px;color:var(--ink)}
+.secure{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.secure i{width:8px;height:8px;border-radius:50%;background:#2fae66;flex:none}
+details.demo summary{cursor:pointer;font-size:13.5px;color:var(--mute)}
+
+/* app */
+#app{display:none;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+nav{background:var(--side);color:#f1f1f1;padding:20px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+nav .brand{font-family:"Space Grotesk";font-weight:700;font-size:22px;padding:4px 10px 16px;display:flex;align-items:center;gap:10px}
+nav .brand b{display:inline-block;width:26px;height:26px;border-radius:8px;background:var(--mint)}
+nav a{color:#dbe6f5;text-decoration:none;padding:10px 12px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;min-height:42px}
+nav a:hover{background:#0b3a78;color:#fff}
+nav a.on{background:#FFDD00;color:#0b0b0b;font-weight:600}
+nav a .n{font-size:12px;background:#0b3a78;color:#fff;border-radius:99px;padding:1px 8px}
+nav a.on .n{background:#01438F;color:#fff}
+nav .foot{margin-top:auto;font-size:12.5px;color:#a9c0e0;padding:10px}
+main{padding:0 0 48px}
+header.top{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px clamp(16px,3vw,32px);border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5;flex-wrap:wrap}
+header.top select{width:auto;min-width:220px}
+.who{display:flex;align-items:center;gap:10px;font-size:13.5px}
+.who .av{width:34px;height:34px;border-radius:50%;background:var(--mint);color:#0b0b0b;display:grid;place-items:center;font-weight:700;font-family:"Space Grotesk"}
+.view{padding:24px clamp(16px,3vw,32px);display:flex;flex-direction:column;gap:24px;max-width:1240px}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.head p{margin:6px 0 0;color:var(--mute)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.kpi{padding:18px 20px;border-right:1px solid var(--line)}.kpi:last-child{border-right:0}
+.kpi .v{font-family:"Space Grotesk";font-size:clamp(24px,2.6vw,34px);font-weight:700;line-height:1.1;margin-top:4px}
+.kpi .s{font-size:13px;color:var(--mute)}
+.kpi.hl{background:var(--mint);color:#0b0b0b}.kpi.hl .s{color:#4a3f00}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px}
+.card h2{margin-bottom:14px}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 84px;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:22px;background:var(--soft);border-radius:6px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--ink);border-radius:6px}
+.bar.hl .t i{background:var(--acc)}
+.cols{display:flex;align-items:flex-end;gap:10px;height:190px;padding-top:10px}
+.cols div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;font-size:12.5px;color:var(--mute)}
+.cols i{display:block;width:100%;max-width:56px;background:var(--ink);border-radius:6px 6px 2px 2px}
+.cols div.cur i{background:var(--acc)}
+.cols b{color:var(--ink);font-weight:600;font-size:12.5px}
+.todo{display:flex;flex-direction:column}
+.todo a{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.todo a:last-child{border-bottom:0}
+.todo .dot{width:10px;height:10px;border-radius:50%;flex:none}
+.todo span{flex:1}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.filters input{max-width:320px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.plate{font-family:"Space Grotesk";font-weight:700;letter-spacing:.02em;border:1.5px solid var(--ink);border-radius:5px;padding:1px 7px;white-space:nowrap;font-size:13.5px;display:inline-flex;gap:6px;align-items:center}
+.plate:before{content:"F";background:#1f4fd1;color:#fff;font-size:9px;padding:0 3px;border-radius:2px;line-height:1.6}
+
+/* drawer */
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:20}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--bg);z-index:21;transform:translateX(100%);transition:transform .2s;overflow-y:auto;border-left:1px solid var(--line)}
+#drawer.open{transform:none}
+#drawer .in{padding:24px;display:flex;flex-direction:column;gap:18px}
+.dl{display:grid;grid-template-columns:140px minmax(0,1fr);gap:8px 12px;font-size:14px}
+.dl dt{color:var(--mute)}.dl dd{margin:0}
+.steps{display:flex;gap:4px}
+.steps div{flex:1;font-size:12px;color:var(--mute);border-top:4px solid var(--line);padding-top:6px}
+.steps div.done{border-color:var(--ink);color:var(--ink)}
+.steps div.now{border-color:var(--acc);color:var(--ink);font-weight:600}
+.inv{border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.inv .h{background:var(--mint);color:#0b0b0b;padding:12px 16px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600}
+.inv .b{padding:14px 16px;font-size:13.5px;display:flex;flex-direction:column;gap:8px}
+.lines td{padding:7px 4px;font-size:14px}
+.tot td{font-weight:700;border-bottom:0}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.x{position:absolute;top:14px;right:14px}
+
+/* new */
+.form{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.types{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.types button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 6px;font-size:13px;min-height:96px}
+.types button.on{border:2px solid var(--ink);background:var(--soft);font-weight:600}
+.types svg{width:54px;height:36px}
+.veh{display:flex;gap:14px;align-items:center;background:var(--soft);border-radius:12px;padding:12px 14px}
+.sum{position:sticky;top:84px}
+.ageb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ageb div{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--mute)}
+.ageb .t{height:120px;background:var(--soft);border-radius:8px;display:flex;align-items:flex-end;overflow:hidden}
+.ageb .t i{display:block;width:100%;background:var(--ink)}
+.ageb div:last-child .t i{background:var(--bad)}
+.ageb b{font-family:"Space Grotesk";font-size:20px;color:var(--ink)}
+.week{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:12px;min-width:920px}
+.day{background:var(--soft);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:320px}
+.day h3{text-transform:capitalize}
+.rdv{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;font-size:13.5px;background:var(--bg);border-left:4px solid var(--acc)}
+body.tab nav{display:none}body.tab #app{grid-template-columns:minmax(0,1fr)}body.tab #ag{display:none}body.tab .view{font-size:17px}body.tab button{min-height:52px}
+.ors{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.orc{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--bg)}
+.orc b{font-family:"Space Grotesk";font-size:22px}
+.orc.done{opacity:.55}
+.orhead{background:#01438F;color:#fff;border-radius:18px;padding:20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.orhead h1{color:#fff}
+.orhead .plate{border-color:#fff}
+.sect{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.sect h2 span{font-family:Inter;font-weight:500;font-size:14px;color:var(--mute);margin-left:8px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.checks label{display:flex;gap:12px;align-items:center;font-size:15px;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:56px;margin:0;cursor:pointer}
+.checks input{width:24px;height:24px;min-height:0;accent-color:#01438F;flex:none}
+.shots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.shot{position:relative;aspect-ratio:4/3;border:2px dashed var(--line);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:13.5px;text-align:center;padding:8px;cursor:pointer;overflow:hidden;margin:0;color:var(--ink)}
+.shot.req:after{content:"obligatoire";position:absolute;top:6px;right:8px;font-size:11px;color:var(--mute)}
+.shot input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot.has{border-style:solid;border-color:var(--acc)}
+.shot.has span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;padding:4px;z-index:1}
+.shot svg{width:34px;height:34px}
+.pad{width:100%;height:180px;border:1px solid var(--line);border-radius:14px;background:#fff;touch-action:none;display:block}
+.miss{font-size:14px;color:var(--bad)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{width:84px;height:63px;object-fit:cover;border-radius:8px}
+.fleet{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.veh2{border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.veh2.late{border-color:var(--bad)}
+.veh2 .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.veh2 b{font-family:"Space Grotesk";font-size:18px}
+.fuel{height:8px;background:var(--soft);border-radius:4px;overflow:hidden}.fuel i{display:block;height:100%;background:var(--acc)}
+.mini{display:flex;flex-direction:column;gap:10px;background:var(--soft);border-radius:12px;padding:12px}
+.mini label.ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px;margin:0}.mini label.ck input{width:22px;height:22px;min-height:0;flex:none;accent-color:#01438F}
+.car{width:100%;max-width:240px;height:auto;display:block}
+.dmg{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:start}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13.5px;margin-bottom:10px}.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.dl2{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.cmp{display:flex;flex-direction:column;gap:12px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+textarea{font:inherit;font-size:16px;color:inherit;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;width:100%}
+@media(max-width:600px){.dmg{grid-template-columns:minmax(0,1fr)}}
+.atts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.att{position:relative;border:2px dashed var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.att.ok{border-style:solid;border-color:var(--acc)}
+.atn{position:absolute;top:10px;right:12px;font-weight:700;color:var(--acc)}
+.file{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:10px;padding:8px}
+.ico{flex:none;width:38px;height:46px;border-radius:6px;background:#c8321f;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.up{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:14px;font-weight:600;margin:0;cursor:pointer}
+.up input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+@media(max-width:800px){.atts{grid-template-columns:minmax(0,1fr)}}
+.hash{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--mute)}
+.sec{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sec .card p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.sec .big{font-family:"Space Grotesk";font-size:28px;font-weight:700}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;z-index:40;transition:transform .2s;max-width:calc(100% - 32px);font-size:14px}
+#toast.on{transform:translateX(-50%)}
+.alert{display:flex;gap:10px;align-items:flex-start;border:1px solid color-mix(in srgb,var(--bad) 40%,transparent);background:color-mix(in srgb,var(--bad) 7%,transparent);border-radius:12px;padding:12px 14px;font-size:14px}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+
+@media(max-width:980px){.grid2,.form{grid-template-columns:minmax(0,1fr)}.sec{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi:nth-child(2){border-right:0}.kpi:nth-child(-n+2){border-bottom:1px solid var(--line)}.sum{position:static}}
+@media(max-width:800px){#app{grid-template-columns:minmax(0,1fr)}nav{position:sticky;height:auto;flex-direction:row;overflow-x:auto;padding:8px;z-index:6}nav .brand{padding:6px 10px}nav a{flex:none}nav .foot{display:none}header.top{position:static}#login{grid-template-columns:minmax(0,1fr)}#login .intro h1{margin-top:20px;font-size:38px}#login .intro p{display:none}}
+@media(max-width:600px){.bar{grid-template-columns:96px minmax(0,1fr) 70px;font-size:13px}.types{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr)}.dl{grid-template-columns:110px minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}.stack td.num{text-align:start}}
+/* modules CRM et gestion */
+nav .ns{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a9c0e0;padding:14px 12px 4px;font-weight:600}
+nav a{min-height:34px;padding:6px 12px;font-size:14px;white-space:nowrap}
+#app{grid-template-columns:248px minmax(0,1fr)}
+header.top .gq{flex:1;max-width:380px}
+textarea{font:inherit;color:inherit;font-size:15px;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px 12px;width:100%;resize:vertical}
+.row3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
+.tl{display:flex;flex-direction:column;max-height:520px;overflow-y:auto}
+.tl div{display:grid;grid-template-columns:90px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.ck{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink);margin:6px 0}.ck input{width:20px;min-height:20px;height:20px;flex:none}
+.stars{color:#e0a800;letter-spacing:1px;white-space:nowrap}.stars i{font-style:normal;color:var(--line)}
+.kan{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:12px;min-width:980px}
+.kan .col{background:var(--soft);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.kc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.kc button{min-height:34px;padding:5px 10px;font-size:13px;align-self:flex-start}
+.tasks{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.task{display:flex;gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line)}.task:last-child{border-bottom:0}
+.task>div{flex:1;display:flex;flex-direction:column;gap:2px}.task input{width:22px;height:22px;min-height:22px;flex:none}
+.task.done b{text-decoration:line-through;color:var(--mute)}
+.segs{display:flex;flex-direction:column;gap:6px}
+.segs button{text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.segs button span{font-size:12.5px;color:var(--mute);white-space:nowrap}
+.segs button.on{border-color:#01438F;box-shadow:inset 0 0 0 1px #01438F;background:light-dark(#eef4fc,#10213a)}
+.phone{background:var(--soft);border-radius:28px;padding:28px 18px;min-height:240px;display:flex;align-items:flex-start;max-width:340px;margin:auto}
+.bub{background:light-dark(#e9e9eb,#2a2a2c);border-radius:18px 18px 18px 4px;padding:10px 14px;font-size:14.5px;line-height:1.4}
+.avf{border-color:#01438F;box-shadow:inset 4px 0 0 #01438F}
+.zt{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:14px;margin-top:8px}
+.mx td,.mx th{text-align:center}.mx td:first-child,.mx th:first-child{text-align:left}.yes{color:var(--ok);font-weight:600}
+.view td button{white-space:nowrap}
+.ints{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+@media(max-width:980px){.row3{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:800px){nav .ns{display:none}header.top .gq{max-width:none;order:3;flex-basis:100%}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section id="login">
+  <svg class="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs>
+      <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#01438F"/><stop offset=".62" stop-color="#1c66c2"/><stop offset=".8" stop-color="#7fb0e8"/></linearGradient>
+      <radialGradient id="sun" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFDD00" stop-opacity=".9"/><stop offset=".35" stop-color="#FFDD00" stop-opacity=".35"/><stop offset="1" stop-color="#FFDD00" stop-opacity="0"/></radialGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcd6f6"/><stop offset="1" stop-color="#3f7fd0"/></linearGradient>
+      <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f6f9"/><stop offset="1" stop-color="#b9c4d2"/></linearGradient>
+      <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFDD00" stop-opacity=".45"/><stop offset="1" stop-color="#FFDD00" stop-opacity="0"/></linearGradient>
+    </defs>
+    <rect width="1200" height="800" fill="url(#sky)"/>
+    <circle cx="900" cy="500" r="300" fill="url(#sun)"/>
+    <circle cx="900" cy="500" r="60" fill="#FFDD00"/>
+    <path d="M0 520 Q160 470 320 505 T640 500 T960 490 T1200 505 V800 H0Z" fill="#0b3a78"/>
+    <path d="M0 560 Q220 520 420 548 T820 540 T1200 552 V800 H0Z" fill="#082d5e"/>
+    <path d="M610 560 L650 560 L1070 800 L190 800Z" fill="#06244b"/>
+    <path d="M628 572 L632 572 L635 600 L625 600Z" fill="#FFDD00" opacity=".85"/>
+    <g transform="translate(630 598) scale(.42)">
+      <ellipse cx="0" cy="380" rx="330" ry="26" fill="#000" opacity=".35"/>
+      <path d="M-250 240 L-560 400 L-120 400Z" fill="url(#beam)"/>
+      <path d="M250 240 L560 400 L120 400Z" fill="url(#beam)"/>
+      <rect x="-280" y="300" width="80" height="80" rx="16" fill="#10141a"/><rect x="200" y="300" width="80" height="80" rx="16" fill="#10141a"/>
+      <path d="M-300 330 Q-300 220 -250 190 L-170 60 Q0 20 170 60 L250 190 Q300 220 300 330 Q300 360 270 362 L-270 362 Q-300 360 -300 330Z" fill="url(#body)"/>
+      <path d="M-160 78 Q0 44 160 78 L222 182 Q0 160 -222 182Z" fill="url(#glass)"/>
+      <path d="M-150 90 L-60 64 L-150 172 L-196 176Z" fill="#fff" opacity=".55"/>
+      <path d="M-40 60 L0 57 L-110 168 L-140 170Z" fill="#fff" opacity=".35"/>
+      <rect x="-14" y="64" width="28" height="16" rx="4" fill="#10141a"/><circle cx="0" cy="72" r="4" fill="#FFDD00"/>
+      <path d="M-222 182 Q0 160 222 182" stroke="#10141a" stroke-width="8" fill="none"/>
+      <path d="M-120 172 L40 104" stroke="#10141a" stroke-width="6" stroke-linecap="round"/>
+      <ellipse cx="-215" cy="240" rx="58" ry="26" fill="#FFDD00"/><ellipse cx="-215" cy="240" rx="30" ry="13" fill="#fff"/>
+      <ellipse cx="215" cy="240" rx="58" ry="26" fill="#FFDD00"/><ellipse cx="215" cy="240" rx="30" ry="13" fill="#fff"/>
+      <rect x="-110" y="232" width="220" height="44" rx="12" fill="#10141a"/>
+      <path d="M-90 254 H90" stroke="#2a3340" stroke-width="6"/>
+      <rect x="-70" y="300" width="140" height="34" rx="5" fill="#fff" stroke="#10141a" stroke-width="2"/>
+      <rect x="-70" y="300" width="18" height="34" rx="3" fill="#1f4fd1"/>
+      <text x="9" y="324" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="700" font-size="19" fill="#10141a">BS-026-MP</text>
+    </g>
+  </svg>
+  <div class="intro">
+    <div class="mark"><i><svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 18Q4 7 12 6Q20 7 21 18Q12 16.5 3 18Z" fill="#01438F"/><path d="M7 15L12 9" stroke="#FFDD00" stroke-width="1.6" stroke-linecap="round"/></svg></i>BetaSofia</div>
+    <h1>Toutes vos agences, sur un seul écran.</h1>
+    <p>Du devis à la pose, de la facture électronique au règlement : la gestion du vitrage, enfin simple et sûre.</p>
+    <span class="pill">Prototype de démonstration · données fictives</span>
+  </div>
+  <form id="f1" autocomplete="off">
+    <div class="stepper"><span class="on" id="st1">1. Identifiants</span><span id="st2">2. Code de sécurité</span></div>
+    <div>
+      <h2 id="lt">Bon retour parmi nous</h2>
+      <p class="muted" id="ls" style="margin:6px 0 0">Connectez-vous avec votre compte nominatif.</p>
+    </div>
+    <div id="s1" style="display:flex;flex-direction:column;gap:12px">
+      <div class="fld"><label for="em">Adresse e-mail</label><input id="em" type="email" value="direction@betasofia.demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></div>
+      <div class="fld"><label for="pw">Mot de passe</label><input id="pw" type="password" value="demonstration-2026"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></div>
+      <details class="demo"><summary>Personnaliser la démonstration</summary><div class="row" style="margin-top:10px"><div><label for="me">Nom affiché</label><input id="me" value="Direction groupe"></div><div><label for="mr">Fonction</label><input id="mr" value="" placeholder="Facultatif"></div></div></details>
+    </div>
+    <div id="s2" hidden>
+      <label for="c0">Code à 6 chiffres de votre application d'authentification</label>
+      <div class="code" id="code"></div>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">Démonstration : le code est déjà rempli.</p>
+    </div>
+    <button class="pri" id="go" type="submit" style="min-height:52px;font-size:16px">Continuer</button>
+    <div class="secure"><i></i>Appareil reconnu : PC bureau · agence d'Évry</div>
+    <div class="trust"><div><b>2 facteurs</b>authentification</div><div><b>TLS 1.3</b>connexion chiffrée</div><div><b>France</b>hébergement</div></div>
+  </form>
+</section>
+
+<div id="app">
+  <nav id="nav">
+    <div class="brand"><b></b>BetaSofia</div>
+    <div class="ns">Atelier</div>
+    <a href="#tableau" data-v="tableau">Tableau de bord</a>
+    <a href="#dossiers" data-v="dossiers">Dossiers <span class="n" id="nD"></span></a>
+    <a href="#nouveau" data-v="nouveau">Nouveau devis</a>
+    <a href="#planning" data-v="planning">Planning des poses</a>
+    <a href="#atelier" data-v="atelier">Ordres de réparation <span class="n" id="nO"></span></a>
+    <a href="#courtoisie" data-v="courtoisie">Véhicules de courtoisie <span class="n" id="nC"></span></a>
+    <div class="ns">Relation client</div>
+    <a href="#clients" data-v="clients">Clients</a>
+    <a href="#taches" data-v="taches">Tâches et relances <span class="n" id="nT"></span></a>
+    <a href="#assureurs" data-v="assureurs">Assureurs</a>
+    <a href="#apporteurs" data-v="apporteurs">Apporteurs et prospects</a>
+    <a href="#campagnes" data-v="campagnes">Campagnes SMS</a>
+    <a href="#avis" data-v="avis">Satisfaction</a>
+    <a href="#rdv" data-v="rdv">RDV en ligne (client)</a>
+    <div class="ns">Gestion</div>
+    <a href="#factures" data-v="factures">Factures et avoirs</a>
+    <a href="#caisse" data-v="caisse">Encaissements</a>
+    <a href="#dus" data-v="dus">Liste des dus <span class="n" id="nU"></span></a>
+    <a href="#stock" data-v="stock">Stock et commandes</a>
+    <a href="#achats" data-v="achats">Contrôle achats <span class="n" id="nA"></span></a>
+    <a href="#stats" data-v="stats">Statistiques</a>
+    <a href="#tarifs" data-v="tarifs">Catalogue et tarifs</a>
+    <a href="#compta" data-v="compta">Comptabilité</a>
+    <div class="ns">Administration</div>
+    <a href="#parametres" data-v="parametres">Paramètres</a>
+    <a href="#journal" data-v="journal">Journal des accès</a>
+    <a href="#securite" data-v="securite">Sécurité</a>
+    <div class="foot">Prototype pour le réseau Mondial Pare-Brise · toutes les données sont fictives</div>
+  </nav>
+  <main>
+    <header class="top">
+      <select id="ag" aria-label="Agence"></select>
+      <input id="gq" class="gq" type="search" placeholder="Plaque, client, facture…" aria-label="Recherche globale">
+      <div class="who"><button id="tabBtn" data-act="tab">Mode tablette technicien</button><span class="muted" id="whoN">Direction groupe</span><span class="av" id="whoA">DG</span></div>
+    </header>
+    <div id="view" class="view"></div>
+  </main>
+</div>
+
+<div id="veil"></div>
+<aside id="drawer" aria-label="Dossier"></aside>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>Math.round(n).toLocaleString('fr-FR')+' €';
+const eur2=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+const k=n=>n>=10000?(n/1000).toLocaleString('fr-FR',{maximumFractionDigits:0})+' k€':eur(n);
+let seed=9114;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const ME={n:'Direction groupe',r:''};const ini=n=>n.split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase();
+const today=new Date();today.setHours(9,0,0,0);
+const ago=n=>{const d=new Date(today);d.setDate(d.getDate()-n);return d};
+const fd=d=>d.toLocaleDateString('fr-FR');
+const ft=d=>d.toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const MO=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+
+const AG=[{id:'9112',n:'Cie du Pare-Brise'},{id:'9113',n:'Asphalte 91 · Évry'},{id:'9114',n:'Asphalte 91 · Corbeil'},{id:'9118',n:'GlassProtect 91 · Grigny'},{id:'9119',n:'Asphalte 91'},{id:'9120',n:'Vitrotech Auto'},{id:'9121',n:'Cie du Pare-Brise'}];
+const agN=id=>AG.find(a=>a.id===id)?.n||id;
+const VEH=[['Renault','Clio V',1],['Peugeot','308',1],['Peugeot','208',1],['Peugeot','3008',1],['Renault','Mégane IV',1],['Citroën','C3',0],['Volkswagen','Golf VIII',1],['Toyota','Yaris',1],['Dacia','Sandero',0],['Renault','Trafic',0],['Peugeot','Partner',0],['Tesla','Model 3',1],['BMW','Série 1',1],['Mercedes','Classe A',1],['Ford','Transit',0],['Renault','Captur',1],['Citroën','C4',1]];
+const INS=['Maif','Macif','Matmut','AXA','Allianz','MMA','Groupama','GMF','Ornikar','Direct Assurance'];
+const FN=['Karim','Sophie','Nicolas','Fatima','Julien','Camille','Mehdi','Laura','Thomas','Inès','Antoine','Sarah','Yanis','Claire','Hugo','Nadia','Lucas','Emma'];
+const LN=['Martin','Benali','Durand','Lefèvre','Moreau','Haddad','Petit','Roux','Fontaine','Girard','Diallo','Bernard','Garnier','Chevalier','Lambert','Rousseau'];
+const PROS=['Temsys Fleet','Spie Citynetworks','ADC Automobile','Loc Essonne Utilitaires','Taxi Seine Sud'];
+const TYPES={pb:{n:'Pare-brise',p:[420,980]},lat:{n:'Vitre latérale',p:[170,320]},lun:{n:'Lunette arrière',p:[340,620]},rep:{n:'Réparation d\'impact',p:[79,79]}};
+const ST=['Devis','Planifié','Posé','Facturé','Payé'];
+const L=()=>String.fromCharCode(65+Math.floor(rnd()*26));
+const plate=()=>L()+L()+'-'+String(100+Math.floor(rnd()*900))+'-'+L()+L();
+const phone=()=>'06 '+Array.from({length:4},()=>String(10+Math.floor(rnd()*89))).join(' ');
+
+/* données */
+const D=[];let seq=1400;
+for(const a of AG){
+  const n=110+Math.floor(rnd()*50);
+  for(let i=0;i<n;i++){
+    const da=Math.floor(rnd()**1.35*175);
+    const r=rnd();const t=r<.55?'pb':r<.75?'rep':r<.9?'lat':'lun';
+    const v=pick(VEH);const pro=rnd()<.14;const ins=rnd()<.9?pick(INS):null;
+    const [lo,hi]=TYPES[t].p;const base=Math.round(lo+rnd()*(hi-lo));
+    const adas=t==='pb'&&v[2]&&rnd()<.7;
+    const ht=base+(t==='rep'?0:65)+(adas?160:0)+(t==='pb'?25:0);
+    const ttc=Math.round(ht*1.2*100)/100;
+    const fr=ins?(t==='rep'?0:pick([0,50,75,100,150])):ttc;
+    let st=da<3?pick(['Devis','Planifié','Planifié']):da<8?pick(['Planifié','Posé','Facturé','Facturé']):da<40?(rnd()<.45?'Payé':'Facturé'):(rnd()<.86?'Payé':'Facturé');
+    const fn=pick(FN),ln=pick(LN);
+    const d={id:a.id+'-'+(++seq),ag:a.id,da,date:ago(da),plate:plate(),mk:v[0],md:v[1],adas,t,ins,client:pro?pick(PROS):fn+' '+ln,pro,phone:phone(),email:(pro?'compta':fn.toLowerCase())+'@exemple.fr',ht,ttc,fr,st,inv:null,clientPaid:rnd()<.6,relance:null,
+      sup:t==='rep'?null:(rnd()<.6?'VSF':'Autover'),achat:null,cost:Math.round(base*.42)};
+    if(st==='Planifié')d.rdv={day:Math.floor(rnd()*6),h:8+Math.floor(rnd()*9),tech:pick(['T. Roux','M. Benali','J. Petit','A. Fontaine'])};
+    if(['Facturé','Payé'].includes(st))d.inv=a.id+String(110000+seq);
+    if(d.sup&&['Posé','Facturé','Payé'].includes(st)){
+      const q=rnd();
+      d.achat=q<.07?{miss:true}:{ref:(d.sup==='VSF'?'BL':'7220')+String(Math.floor(100000+rnd()*899999)),cost:q<.12?Math.round(d.cost*1.19):d.cost};
+    }
+    D.push(d);
+  }
+}
+D.sort((x,y)=>x.da-y.da);
+{const f=D.find(x=>x.plate==='XC-391-XR');if(f){f.st='Planifié';f.inv=null;f.achat=null;f.vc=null;f.da=0;f.date=new Date(today);f.pin=2;f.rdv={day:0,h:8,tech:'T. Roux'}}}
+{const NM=['Laurent Ficot','Pierre Leparquier','Léa Launay','Nathalie Grandin','Stéphane Saubesty'];const f=D.find(x=>x.pin);const L=[f,...D.filter(x=>x.st==='Planifié'&&x.rdv&&x.rdv.day===0&&!x.pin&&x.t!=='rep').slice(0,4)];L.forEach((d,i)=>{if(d){d.client=NM[i];d.pro=false;d.email=NM[i].split(' ')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'@exemple.fr';d.named=true;if(i===2){d.pin=1;d.rdv={day:0,h:8,tech:'J. Petit'}}}})}
+
+/* journal chaîné */
+const J=[];
+const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')};
+const log=(u,a,det,when)=>{const prev=J.length?J[0].h:'00000000';const w=when||new Date();const e={w,u,a,det,prev};e.h=fnv(prev+w.getTime()+u+a+det);J.unshift(e)};
+const USERS=['S. Martin · 9114','K. Haddad · 9113','L. Girard · 9118','N. Diallo · 9120','Technicien T. Roux · 9114',ME.n];
+for(let i=60;i>0;i--){const w=new Date(today);w.setMinutes(w.getMinutes()-i*53);const d=pick(D.slice(0,80));
+  const a=pick(['Connexion','Ouverture du dossier','Ouverture du dossier','Modification du dossier','Facture émise','Affichage des coordonnées','Relance envoyée']);
+  log(pick(USERS),a,a==='Connexion'?'Double authentification validée':d.id+' · '+d.plate,w)}
+const w1=new Date(today);w1.setHours(2,14);
+J.splice(8,0,{w:w1,u:'K. Haddad · 9113',a:'Connexion refusée',det:'Nouvel appareil non enregistré · alerte envoyée',h:fnv('x1'),prev:'',alert:true});
+
+/* état */
+let cur='all',view='tableau',flt={q:'',st:'tous'},dusF='tous',achF=true;
+const inAg=d=>cur==='all'||d.ag===cur;
+const Ds=()=>D.filter(inAg);
+const due=d=>{if(d.st!=='Facturé')return null;let ins=d.ins?Math.max(0,d.ttc-d.fr):0,cl=d.ins?(d.clientPaid?0:d.fr):d.ttc;let av=d.av||0;const c2=Math.max(0,cl-av);av-=cl-c2;cl=c2;ins=Math.max(0,ins-av);return {ins,cl,tot:ins+cl}};
+const dues=()=>{const r=[];for(const d of Ds()){const u=due(d);if(!u)continue;if(u.ins>0)r.push({d,who:d.ins,kind:'Assureur',amt:u.ins});if(u.cl>0)r.push({d,who:d.client,kind:'Client',amt:u.cl})}return r.sort((a,b)=>b.d.da-a.d.da)};
+const achats=()=>Ds().filter(d=>d.sup&&['Posé','Facturé','Payé'].includes(d.st));
+const aSt=d=>!d.achat?['À commander','warn']:d.achat.miss?['Achat introuvable','bad']:d.achat.cost>d.cost?['Écart de prix','warn']:['Rapproché','ok'];
+const stChip=s=>`<span class="chip ${s==='Payé'?'ok':s==='Facturé'?'warn':s==='Devis'?'':'mint'}">${s}</span>`;
+const plateH=p=>`<span class="plate">${esc(p)}</span>`;
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)};
+
+/* login */
+{const c=$('#code');c.innerHTML=[4,8,2,9,1,3].map((n,i)=>`<input id="c${i}" inputmode="numeric" maxlength="1" value="${n}" aria-label="Chiffre ${i+1}">`).join('')}
+let step=1;
+$('#f1').addEventListener('submit',e=>{e.preventDefault();
+  if(step===1){step=2;$('#s1').style.display='none';$('#s2').hidden=false;$('#st1').className='done';$('#st2').className='on';$('#lt').textContent='Vérifions que c\'est bien vous';$('#ls').textContent='Saisissez le code affiché dans votre application d\'authentification.';$('#go').textContent='Valider et entrer';$('#c0').focus();return}
+  ME.n=($('#me').value||'').trim()||'Direction groupe';ME.r=($('#mr').value||'').trim();$('#whoN').textContent=ME.n+(ME.r?' · '+ME.r:'');$('#whoA').textContent=ini(ME.n);
+  log(ME.n,'Connexion','Double authentification validée · PC bureau Évry');
+  $('#login').style.display='none';$('#app').style.display='grid';route();
+});
+
+/* agences */
+$('#ag').innerHTML='<option value="all">Toutes les agences (7)</option>'+AG.map(a=>`<option value="${a.id}">${a.id} · ${esc(a.n)}</option>`).join('');
+$('#ag').addEventListener('change',e=>{cur=e.target.value;render()});
+
+/* vues */
+const V={};
+V.tableau=()=>{
+  const ds=Ds();const m0=today.getMonth(),y0=today.getFullYear();
+  const billed=ds.filter(d=>d.inv);
+  const month=billed.filter(d=>d.date.getMonth()===m0&&d.date.getFullYear()===y0);
+  const ca=month.reduce((s,d)=>s+d.ht,0);
+  const du=dues().reduce((s,r)=>s+r.amt,0);
+  const open=ds.filter(d=>['Devis','Planifié','Posé'].includes(d.st)).length;
+  const anom=achats().filter(d=>aSt(d)[1]!=='ok').length;
+  const months=Array.from({length:6},(_,i)=>{const dt=new Date(y0,m0-5+i,1);const v=billed.filter(d=>d.date.getMonth()===dt.getMonth()&&d.date.getFullYear()===dt.getFullYear()).reduce((s,d)=>s+d.ht,0);return {l:MO[dt.getMonth()],v,cur:i===5}});
+  const mx=Math.max(...months.map(m=>m.v),1);
+  const byAg=AG.map(a=>({a,v:D.filter(d=>d.ag===a.id&&d.inv).reduce((s,d)=>s+d.ht,0)})).sort((x,y)=>y.v-x.v);
+  const mxa=Math.max(...byAg.map(b=>b.v),1);
+  const old=dues().filter(r=>r.d.da>60);
+  const plan=ds.filter(d=>d.st==='Planifié');
+  const marques={};ds.forEach(d=>marques[d.mk]=(marques[d.mk]||0)+1);
+  const top=Object.entries(marques).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return `<div class="head"><div><h1>${k(ca)} facturés en ${MO[m0]}, ${k(du)} encore dus</h1><p>${cur==='all'?'Les 7 agences du groupe':esc(cur+' · '+agN(cur))} · mis à jour à l'instant</p></div><a href="#nouveau"><button class="pri">Nouveau devis</button></a></div>
+  <div class="kpis">
+    <div class="kpi hl"><div class="s">Chiffre d'affaires HT du mois</div><div class="v">${k(ca)}</div><div class="s">${month.length} factures</div></div>
+    <div class="kpi"><div class="s">Reste dû</div><div class="v">${k(du)}</div><div class="s">${dues().length} lignes, dont ${old.length} de plus de 60 jours</div></div>
+    <div class="kpi"><div class="s">Marge brute du mois</div><div class="v">${Math.round(month.filter(d=>d.sup).reduce((s,d)=>s+d.ht-(d.achat&&!d.achat.miss?d.achat.cost:d.cost),0)/Math.max(1,month.filter(d=>d.sup).reduce((s,d)=>s+d.ht,0))*100)} %</div><div class="s">sur les poses avec vitrage</div></div>
+    <div class="kpi"><div class="s">Dossiers en cours</div><div class="v">${open}</div><div class="s">${plan.length} poses planifiées</div></div>
+    <div class="kpi"><div class="s">Anomalies d'achat</div><div class="v" style="color:${anom?'var(--bad)':'inherit'}">${anom}</div><div class="s">à vérifier avec VSF et Autover</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Chiffre d'affaires HT, 6 derniers mois</h2>
+      <div class="cols">${months.map(m=>`<div class="${m.cur?'cur':''}"><b>${k(m.v)}</b><i style="height:${Math.max(3,m.v/mx*140)}px"></i>${m.l}${m.cur?' (en cours)':''}</div>`).join('')}</div></div>
+    <div class="card"><h2>À traiter aujourd'hui</h2><div class="todo">
+      <a href="#achats"><i class="dot" style="background:var(--bad)"></i><span>${anom} achats à rapprocher ou à vérifier</span>›</a>
+      <a href="#dus"><i class="dot" style="background:var(--warn)"></i><span>${old.length} impayés de plus de 60 jours à relancer</span>›</a>
+      <a href="#dossiers" data-st="Planifié"><i class="dot" style="background:var(--acc)"></i><span>${plan.length} poses planifiées à confirmer</span>›</a>
+      <a href="#journal"><i class="dot" style="background:var(--ink)"></i><span>1 alerte de sécurité cette nuit</span>›</a>
+    </div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Facturé HT par agence, 6 mois</h2><div class="bars">${byAg.map(b=>`<div class="bar ${b.a.id===cur?'hl':''}"><span>${b.a.id} · ${esc(b.a.n.split(' · ')[1]||b.a.n)}</span><div class="t"><i style="width:${b.v/mxa*100}%"></i></div><span class="num mono" style="text-align:right">${k(b.v)}</span></div>`).join('')}</div></div>
+    <div class="card"><h2>Marques les plus traitées</h2><div class="bars">${top.map(([m,n])=>`<div class="bar"><span>${esc(m)}</span><div class="t"><i style="width:${n/top[0][1]*100}%"></i></div><span class="mono" style="text-align:right">${n} véh.</span></div>`).join('')}</div></div>
+  </div>`;
+};
+
+V.dossiers=()=>{
+  const q=flt.q.toLowerCase().replace(/-/g,'');
+  const rows=Ds().filter(d=>(flt.st==='tous'||d.st===flt.st)&&(!q||(d.plate+d.client+d.mk+d.md+d.id+(d.inv||'')).toLowerCase().replace(/-/g,'').includes(q)));
+  return `<div class="head"><div><h1>Dossiers</h1><p>${rows.length} dossiers · cliquez sur une ligne pour l'ouvrir</p></div><a href="#nouveau"><button class="pri">Nouveau devis</button></a></div>
+  <div class="filters"><input id="q" type="search" placeholder="Plaque, client, n° de facture…" value="${esc(flt.q)}" aria-label="Rechercher"><div class="seg">${['tous',...ST].map(s=>`<button data-st="${s}" class="${flt.st===s?'on':''}">${s==='tous'?'Tous':s}</button>`).join('')}</div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Plaque</th><th>Véhicule</th><th>Prestation</th><th>Client</th><th>Assureur</th><th>Agence</th><th>Statut</th><th class="num">TTC</th></tr></thead><tbody>
+  ${rows.slice(0,150).map(d=>`<tr class="click" data-open="${d.id}"><td class="mono">${fd(d.date)}</td><td>${plateH(d.plate)}</td><td>${esc(d.mk+' '+d.md)}</td><td>${TYPES[d.t].n}${d.adas?' + calibrage':''}</td><td>${esc(d.client)}</td><td>${esc(d.ins||'Sans assurance')}</td><td>${d.ag}</td><td>${stChip(d.st)}</td><td class="num">${eur2(d.ttc)}</td></tr>`).join('')||'<tr><td colspan="9" class="empty">Aucun dossier ne correspond.</td></tr>'}
+  </tbody></table></div>`;
+};
+
+let nv={plate:'',veh:null,t:'pb',ins:'Maif',fr:75,client:'',phone:'',ag:'9114'};
+const lookup=p=>{const s=p.replace(/[^A-Z0-9]/gi,'').toUpperCase();if(s.length<5)return null;let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;const v=VEH[h%VEH.length];return {mk:v[0],md:v[1],adas:!!v[2],year:2016+h%9,ref:(h%2?'Saint-Gobain Sekurit':'Pilkington')+' · '+(8500+h%1400)+'AGSMV'}};
+const quote=()=>{const v=nv.veh;const t=TYPES[nv.t];const base=nv.t==='rep'?79:Math.round((t.p[0]+t.p[1])/2);const L=[[t.n+(v?' · '+v.ref:''),base]];
+  if(nv.t!=='rep')L.push(['Main-d\'œuvre de pose',65]);if(nv.t==='pb')L.push(['Kit de collage et joint',25]);if(nv.t==='pb'&&v&&v.adas)L.push(['Calibrage caméra ADAS',160]);
+  const ht=L.reduce((s,l)=>s+l[1],0),ttc=Math.round(ht*1.2*100)/100;const fr=nv.ins?Math.min(+nv.fr||0,ttc):ttc;return {L,ht,tva:ttc-ht,ttc,fr,ass:ttc-fr}};
+V.nouveau=()=>{const q=quote();const v=nv.veh;
+  return `<div class="head"><div><h1>Nouveau devis</h1><p>Saisissez la plaque : le véhicule et le vitrage sont trouvés automatiquement.</p></div></div>
+  <div class="form"><div class="card" style="display:flex;flex-direction:column;gap:18px">
+    <div><label for="np">Immatriculation</label><div style="display:flex;gap:8px"><input id="np" value="${esc(nv.plate)}" placeholder="AB-123-CD" style="text-transform:uppercase;font-family:'Space Grotesk';font-weight:700;font-size:20px"><button class="pri" data-act="look" style="flex:none">Rechercher</button></div></div>
+    ${v?`<div class="veh"><span class="plate">${esc(nv.plate.toUpperCase())}</span><div><b>${esc(v.mk+' '+v.md)}</b> · ${v.year}<div class="muted" style="font-size:13px">${v.adas?'Caméra ADAS et capteur de pluie détectés':'Sans caméra ADAS'} · réf. vitrage ${esc(v.ref)}</div></div></div>`:'<p class="muted" style="margin:0">Exemple : tapez n\'importe quelle plaque puis Rechercher.</p>'}
+    <div><label>Prestation</label><div class="types">${Object.entries(TYPES).map(([id,t])=>`<button data-type="${id}" class="${nv.t===id?'on':''}">${glass(id)}${t.n}</button>`).join('')}</div></div>
+    <div class="row"><div><label for="ni">Assureur</label><select id="ni"><option value="">Sans assurance</option>${INS.map(i=>`<option ${nv.ins===i?'selected':''}>${i}</option>`).join('')}</select></div>
+    <div><label for="nf">Franchise TTC</label><input id="nf" type="number" min="0" value="${nv.fr}" ${nv.ins?'':'disabled'}></div></div>
+    <div class="row"><div><label for="nc">Client</label><input id="nc" value="${esc(nv.client)}" placeholder="Nom et prénom"></div><div><label for="nt">Téléphone</label><input id="nt" value="${esc(nv.phone)}" placeholder="06 00 00 00 00"></div></div>
+    <div><label for="na">Agence</label><select id="na">${AG.map(a=>`<option value="${a.id}" ${nv.ag===a.id?'selected':''}>${a.id} · ${esc(a.n)}</option>`).join('')}</select></div>
+  </div>
+  <div class="card sum"><h2>Devis</h2>
+    <table class="lines"><tbody>${q.L.map(l=>`<tr><td>${esc(l[0])}</td><td class="num">${eur2(l[1])}</td></tr>`).join('')}
+    <tr><td class="muted">Total HT</td><td class="num">${eur2(q.ht)}</td></tr><tr><td class="muted">TVA 20 %</td><td class="num">${eur2(q.tva)}</td></tr>
+    <tr class="tot"><td>Total TTC</td><td class="num">${eur2(q.ttc)}</td></tr></tbody></table>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0">
+      <div style="background:var(--soft);border-radius:12px;padding:12px"><div class="muted" style="font-size:13px">Payé par le client</div><div style="font-family:'Space Grotesk';font-size:22px;font-weight:700">${eur2(q.fr)}</div></div>
+      <div style="background:var(--mint);color:#0b0b0b;border-radius:12px;padding:12px"><div style="font-size:13px">Payé par ${esc(nv.ins||'personne')}</div><div style="font-family:'Space Grotesk';font-size:22px;font-weight:700">${eur2(q.ass)}</div></div>
+    </div>
+    <button class="pri" data-act="create" style="width:100%;min-height:48px" ${v?'':'disabled'}>Créer le devis</button>
+    <p class="muted" style="font-size:13px;margin:10px 0 0">Le devis devient une facture électronique conforme (Factur-X) après la pose.</p>
+  </div></div>`;
+};
+const glass=id=>({pb:'<svg viewBox="0 0 54 36"><path d="M4 32Q7 6 27 4Q47 6 50 32Q27 29 4 32Z" fill="#cfe0f5" stroke="currentColor" stroke-width="2"/></svg>',
+lat:'<svg viewBox="0 0 54 36"><path d="M8 30L14 8Q16 5 22 5L46 5L46 30Z" fill="#cfe0f5" stroke="currentColor" stroke-width="2"/></svg>',
+lun:'<svg viewBox="0 0 54 36"><rect x="6" y="8" width="42" height="22" rx="6" fill="#cfe0f5" stroke="currentColor" stroke-width="2"/><path d="M12 14H42M12 19H42M12 24H42" stroke="currentColor" stroke-width=".8"/></svg>',
+rep:'<svg viewBox="0 0 54 36"><path d="M4 32Q7 6 27 4Q47 6 50 32Q27 29 4 32Z" fill="#cfe0f5" stroke="currentColor" stroke-width="2"/><circle cx="30" cy="17" r="3" fill="currentColor"/><path d="M30 17l6-4M30 17l-5-5M30 17l2 7" stroke="currentColor"/></svg>'}[id]);
+
+V.dus=()=>{const all=dues();const rows=all.filter(r=>dusF==='tous'||r.kind===dusF);
+  const tot=all.reduce((s,r)=>s+r.amt,0),ti=all.filter(r=>r.kind==='Assureur').reduce((s,r)=>s+r.amt,0);
+  const B=[[0,30,'0 à 30 j'],[31,60,'31 à 60 j'],[61,90,'61 à 90 j'],[91,9999,'Plus de 90 j']].map(([a,b,l])=>({l,v:all.filter(r=>r.d.da>=a&&r.d.da<=b).reduce((s,r)=>s+r.amt,0)}));const mb=Math.max(...B.map(b=>b.v),1);
+  return `<div class="head"><div><h1>${k(tot)} dus, dont ${k(ti)} par les assureurs</h1><p>${all.length} lignes à encaisser · les relances partent par e-mail et SMS et sont tracées</p></div><button class="pri" data-act="relall">Relancer tous les plus de 60 jours</button></div>
+  <div class="grid2"><div class="card"><h2>Ancienneté des impayés</h2><div class="ageb">${B.map(b=>`<div><b>${k(b.v)}</b><div class="t"><i style="height:${b.v/mb*100}%"></i></div>${b.l}</div>`).join('')}</div></div>
+  <div class="card"><h2>Par débiteur</h2><div class="bars">${Object.entries(all.reduce((m,r)=>(m[r.who]=(m[r.who]||0)+r.amt,m),{})).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([w,v],i,arr)=>`<div class="bar"><span>${esc(w)}</span><div class="t"><i style="width:${v/arr[0][1]*100}%"></i></div><span class="mono" style="text-align:right">${k(v)}</span></div>`).join('')}</div></div></div>
+  <div class="filters"><div class="seg">${['tous','Assureur','Client'].map(s=>`<button data-dus="${s}" class="${dusF===s?'on':''}">${s==='tous'?'Tous':s+'s'}</button>`).join('')}</div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Facture</th><th>Débiteur</th><th>Plaque</th><th>Agence</th><th class="num">Âge</th><th class="num">Montant</th><th>Relance</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td class="mono"><a href="#" data-open="${r.d.id}" style="color:inherit">${r.d.inv}</a></td><td>${esc(r.who)} <span class="muted" style="font-size:12.5px">${r.kind}</span></td><td>${plateH(r.d.plate)}</td><td>${r.d.ag}</td><td class="num" style="color:${r.d.da>90?'var(--bad)':'inherit'}">${r.d.da} j</td><td class="num">${eur2(r.amt)}</td><td>${r.d.relance?`<span class="chip ok">Relancé le ${fd(r.d.relance)}</span>`:`<button data-rel="${r.d.id}">Relancer</button>`}</td></tr>`).join('')||'<tr><td colspan="7" class="empty">Rien à encaisser.</td></tr>'}
+  </tbody></table></div>`;
+};
+
+V.achats=()=>{const all=achats();const c={ok:0,warn:0,bad:0};let risk=0;all.forEach(d=>{const s=aSt(d);c[s[1]]++;if(s[1]==='bad')risk+=d.cost;if(s[0]==='Écart de prix')risk+=d.achat.cost-d.cost});
+  const rows=all.filter(d=>!achF||aSt(d)[1]!=='ok');
+  return `<div class="head"><div><h1>${c.ok} poses rapprochées, ${c.warn+c.bad} à vérifier</h1><p>Chaque vitrage posé est comparé automatiquement aux achats VSF et Autover · ${eur(risk)} en jeu</p></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Rapprochées</div><div class="v">${c.ok}</div><div class="s">achat trouvé, prix conforme</div></div>
+  <div class="kpi"><div class="s">Achat introuvable</div><div class="v" style="color:var(--bad)">${c.bad}</div><div class="s">vitrage posé sans achat</div></div>
+  <div class="kpi"><div class="s">Écart de prix ou à commander</div><div class="v" style="color:var(--warn)">${c.warn}</div><div class="s">au-dessus du tarif remisé</div></div>
+  <div class="kpi"><div class="s">Montant à vérifier</div><div class="v">${eur(risk)}</div><div class="s">coût d'achat concerné</div></div></div>
+  <div class="filters"><div class="seg"><button data-ach="1" class="${achF?'on':''}">À vérifier</button><button data-ach="0" class="${achF?'':'on'}">Toutes les poses</button></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Pose</th><th>Plaque</th><th>Vitrage</th><th>Fournisseur</th><th>Réf. achat</th><th class="num">Tarif remisé</th><th class="num">Acheté</th><th>Contrôle</th></tr></thead><tbody>
+  ${rows.map(d=>{const s=aSt(d);return `<tr class="click" data-open="${d.id}"><td class="mono">${fd(d.date)}</td><td>${plateH(d.plate)}</td><td>${TYPES[d.t].n} · ${esc(d.mk+' '+d.md)}</td><td>${d.sup}</td><td class="mono">${d.achat&&!d.achat.miss?d.achat.ref:'—'}</td><td class="num">${eur2(d.cost)}</td><td class="num">${d.achat&&!d.achat.miss?eur2(d.achat.cost):'—'}</td><td><span class="chip ${s[1]}">${s[0]}</span></td></tr>`}).join('')||'<tr><td colspan="8" class="empty">Tout est rapproché.</td></tr>'}
+  </tbody></table></div>`;
+};
+
+const wk=()=>{const r=[];for(let i=0;r.length<6;i++){const d=new Date(today);d.setDate(d.getDate()+i);if(d.getDay())r.push(d)}return r};
+V.planning=()=>{const days=wk();
+  const ps=Ds().filter(d=>d.st==='Planifié'&&d.rdv);
+  return `<div class="head"><div><h1>${ps.length} poses planifiées sur les 6 prochains jours</h1><p>Les clients reçoivent un SMS de confirmation la veille · cliquez sur une pose pour l'ouvrir</p></div></div>
+  <div class="scroll"><div class="week">${days.map((dd,i)=>{const its=ps.filter(d=>d.rdv.day===i).sort((a,b)=>a.rdv.h-b.rdv.h);return `<div class="day"><h3>${dd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}</h3><span class="muted" style="font-size:13px">${its.length} pose${its.length>1?'s':''}</span>${its.map(d=>`<button class="rdv" data-open="${d.id}"><b>${d.rdv.h} h 00</b><span>${plateH(d.plate)}</span><span>${TYPES[d.t].n} · ${esc(d.md)}</span><span class="muted">${d.ag} · ${esc(d.rdv.tech)}</span></button>`).join('')}</div>`}).join('')}</div></div>`};
+let orId=null;
+const SLOTS=[['avant','Vue d\'ensemble avant intervention',1],['dommage','Dommage sur le vitrage',1],['cg','Carte grise',0],['pose','Vitrage posé',1],['autre','Autre photo',0]];
+const ORd=d=>d.or||(d.or={checks:{},photos:{},pts:{},km:'',sig:null,lot:'',glot:'',gexp:'',t0:null,t1:null,recy:false,cal:'Statique (cible)',calOk:null,mdat:'60',cons:{},rem:''});
+const isoD=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+const hm=x=>new Date(x).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+const glueBad=o=>o.gexp&&new Date(o.gexp+'T23:59')<today;
+const CONS=[['lav','Pas de lavage haute pression pendant 24 h'],['vit','Laisser une vitre entrouverte pendant 24 h'],['adh','Ne pas retirer les adhésifs de maintien avant 24 h'],['claq','Fermer les portières doucement le premier jour']];
+const orMissing=d=>{const o=ORd(d);const m=[];
+  if(Object.values(o.checks).filter(Boolean).length<4)m.push('contrôles avant intervention');
+  SLOTS.filter(x=>x[2]).forEach(x=>{if(!o.photos[x[0]])m.push('photo « '+x[1].toLowerCase()+' »')});
+  if(d.t!=='rep'){if(!o.glot||!o.gexp)m.push('lot et péremption de la colle');else if(glueBad(o))m.push('colle périmée, à remplacer');}
+  if(!o.t0||!o.t1)m.push('chronométrage de l\'intervention');
+  if(d.adas){const at=o.att||{};if(!at.in)m.push('diagnostic TGS3 d\'entrée');if(!at.cal)m.push('rapport de recalibrage');if(o.calOk!==true)m.push('recalibrage réussi');if(!at.out)m.push('diagnostic TGS3 de sortie');else if(o.outOk!=='Aucun défaut')m.push('diagnostic de sortie sans défaut');}
+  if(CONS.some(c=>!o.cons[c[0]]))m.push('consignes données au client');
+  if(!o.sig)m.push('signature du client');return m};
+const cam='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
+function shot(key,label,url,req,ro,ts){return `<label class="shot ${url?'has':''} ${req&&!url?'req':''}">${url?`<img src="${url}" alt=""><span>${label}${ts?' · '+fd(new Date(ts))+' '+hm(ts):''}</span>`:cam+label}${ro?'':`<input type="file" accept="image/*" capture="environment" data-ph="${key}" aria-label="${label}">`}</label>`}
+function pad(key,url,ro){return ro?(url?`<img src="${url}" alt="Signature" style="max-width:100%;height:160px;border:1px solid var(--line);border-radius:14px;background:#fff">`:''):`<canvas class="pad" data-pad="${key}" aria-label="Zone de signature"></canvas><div class="actions"><button data-act="pad-clear" data-k="${key}">Effacer la signature</button></div>`}
+const fk=(k,f)=>`data-f="${k}|${f}"`;
+V.atelier=()=>{
+  const d=orId&&D.find(x=>x.id===orId);
+  if(!d){const list=Ds().filter(x=>x.rdv&&x.rdv.day<=1&&(x.st==='Planifié'||(x.st==='Posé'&&x.or))).sort((a,b)=>(b.pin||0)-(a.pin||0)||a.rdv.day-b.rdv.day||a.rdv.h-b.rdv.h);
+    const grp=[0,1].map(i=>({l:i?'Demain':'Aujourd\'hui',its:list.filter(x=>x.rdv.day===i)}));
+    return `<div class="head"><div><h1>Ordres de réparation</h1><p>${list.length} interventions aujourd'hui et demain · touchez une carte pour ouvrir l'ordre sur la tablette</p></div></div>
+    ${grp.map(g=>`<div style="display:flex;flex-direction:column;gap:12px"><h2>${g.l} <span class="muted" style="font-family:Inter;font-size:14px;font-weight:500">${g.its.length} OR</span></h2><div class="ors">${g.its.map(x=>`<button class="orc ${x.st==='Posé'?'done':''}" data-act="or-open" data-id="${x.id}"><span class="muted" style="font-size:13px">OR-${x.id} · ${esc(x.rdv.tech)}</span><b>${x.rdv.h} h 00</b>${plateH(x.plate)}<span>${TYPES[x.t].n}${x.adas?' + calibrage':''} · ${esc(x.mk+' '+x.md)}</span><span class="muted">${esc(x.client)}</span>${x.vc?'<span class="muted" style="font-size:13px">Véhicule de courtoisie prêté</span>':''}${x.st==='Posé'?'<span class="chip ok">Clôturé</span>':'<span class="chip mint">À faire</span>'}</button>`).join('')||'<p class="muted">Aucune intervention.</p>'}</div></div>`).join('')}`}
+  const o=ORd(d);const miss=orMissing(d);const ro=d.st!=='Planifié';const K='or|'+d.id;
+  const slots=SLOTS;
+  const CH=[['carro','Carrosserie et intérieur contrôlés avec le client'],['degats','Dégâts existants signalés au client'],['capteurs','Capteurs pluie, lumière et caméra repérés'],['ref','Référence du vitrage conforme au véhicule'],['protec','Protections sièges et tableau de bord posées']];
+  const dur=o.t0&&o.t1?Math.max(1,Math.round((o.t1-o.t0)/60000)):null;
+  const go=o.t1?new Date(o.t1+(+o.mdat)*60000):null;
+  const dis=ro?'disabled':'';
+  const sec=(n,t,sub,body)=>`<div class="sect"><h2>${n}. ${t}${sub?`<span>${sub}</span>`:''}</h2>${body}</div>`;
+  let n=0;
+  return `<div><button data-act="or-back">‹ Tous les ordres</button></div>
+  <div class="orhead"><div><span style="font-size:13px;opacity:.8">Ordre de réparation OR-${d.id} · agence ${d.ag} · ${esc(d.rdv?d.rdv.tech:'')}</span><h1 style="margin-top:6px">${esc(d.mk+' '+d.md)}</h1><div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">${plateH(d.plate)}<span>${TYPES[d.t].n}${d.adas?' + calibrage ADAS':''}</span></div></div>
+  <div style="text-align:right"><div style="font-size:13px;opacity:.8">Client</div><div style="font-weight:600">${esc(d.client)}</div><div style="font-size:13px;opacity:.8">${esc(d.ins||'Sans assurance')}${d.ins?' · franchise '+eur2(d.fr):''}</div>${d.vc?`<div style="font-size:13px;margin-top:4px;color:#FFDD00">Véhicule de courtoisie : ${esc((FL.find(v=>v.id===d.vc)||{}).plate||'')}</div>`:''}</div></div>
+  ${ro?orBon(d):''}
+  ${sec(++n,'Contrôles avant intervention','4 sur 5 minimum',`<div class="checks">${CH.map(c=>`<label><input type="checkbox" ${fk(K,'checks.'+c[0])} ${o.checks[c[0]]?'checked':''} ${dis}>${c[1]}</label>`).join('')}</div>
+   <div class="row"><div><label>Kilométrage du véhicule client</label><input inputmode="numeric" ${fk(K,'km')} value="${esc(o.km)}" placeholder="Ex. 84 250" ${dis}></div><div><label>Référence du vitrage posé (étiquette)</label><input ${fk(K,'lot')} value="${esc(o.lot)}" placeholder="Ex. 43R-001237" ${dis}></div></div>`)}
+  ${sec(++n,'Photos','horodatées et rattachées au dossier, visibles par l\'assureur',`<div class="shots">${slots.map(x=>shot(K+'|'+x[0],x[1],o.photos[x[0]],x[2]||x[0]==='adas',ro,o.pts[x[0]])).join('')}</div>`)}
+  ${sec(++n,'Intervention','',`<div class="actions" style="align-items:center">${!o.t0?`<button class="pri" data-act="or-start" data-id="${d.id}" ${dis}>Démarrer l'intervention</button><span class="muted">Le chronomètre mesure le temps réel passé.</span>`:!o.t1?`<span class="chip mint">En cours depuis ${hm(o.t0)}</span><button class="pri" data-act="or-stop" data-id="${d.id}">Terminer l'intervention</button>`:`<span class="chip ok">${hm(o.t0)} → ${hm(o.t1)} · ${dur} min</span>`}</div>
+   ${d.t!=='rep'?`<div class="row"><div><label>N° de lot de la colle</label><input ${fk(K,'glot')} value="${esc(o.glot)}" placeholder="Ex. SK-24-0918" ${dis}></div><div><label>Date de péremption de la colle</label><input type="date" ${fk(K,'gexp')} value="${esc(o.gexp)}" ${dis}></div></div>${glueBad(o)?'<div class="miss">Colle périmée : la pose est bloquée tant qu\'une colle valide n\'est pas saisie.</div>':''}
+   <div class="checks"><label><input type="checkbox" ${fk(K,'recy')} ${o.recy?'checked':''} ${dis}>Ancien vitrage déposé dans la benne de recyclage</label></div>`:'<p class="muted" style="margin:0">Réparation à la résine : pas de colle ni de dépose.</p>'}`)}
+  ${d.adas?sec(++n,'Calibrage ADAS','diagnostic d\'entrée, recalibrage, diagnostic de sortie',(()=>{const at=o.att||{};
+    const doc=(k,t,hint)=>{const f=at[k];return `<div class="att ${f?'ok':''}"><div class="atn">${f?'✓':''}</div><b>${t}</b><span class="muted" style="font-size:13px">${hint}</span>
+      ${f?`<div class="file"><span class="ico">${f.type&&f.type.startsWith('image')?'IMG':'PDF'}</span><div><div style="font-weight:600;word-break:break-all">${esc(f.name)}</div><div class="muted" style="font-size:12.5px">${Math.max(1,Math.round(f.size/1024))} Ko · joint le ${fd(new Date(f.ts))} à ${hm(f.ts)}</div></div></div>`:''}
+      ${ro?'':`<label class="up">${f?'Remplacer le fichier':'Joindre le PDF ou une photo'}<input type="file" accept="application/pdf,image/*" data-att="${K}|${k}"></label>`}</div>`};
+    return `<div class="atts">
+    ${doc('in','1. Diagnostic TGS3 d\'entrée','Lecture des calculateurs avant intervention')}
+    ${doc('cal','2. Recalibrage','Rapport de calibrage de la caméra')}
+    ${doc('out','3. Diagnostic TGS3 de sortie','Contrôle après recalibrage')}</div>
+    <div class="row"><div><label>Codes défaut relevés à l'entrée</label><input ${fk(K,'dtcIn')} value="${esc(o.dtcIn||'')}" placeholder="Ex. B1A26 caméra non calibrée" ${dis}></div><div><label>Méthode de recalibrage</label><select ${fk(K,'cal')} ${dis}>${['Statique (cible)','Dynamique (roulage)'].map(x=>`<option ${o.cal===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+    <div class="row"><div><label>Résultat du recalibrage</label><div class="seg"><button data-act="or-cal" data-id="${d.id}" data-v="1" class="${o.calOk===true?'on':''}" ${dis}>Réussi</button><button data-act="or-cal" data-id="${d.id}" data-v="0" class="${o.calOk===false?'on':''}" ${dis}>Échec</button></div></div>
+    <div><label>Résultat du diagnostic de sortie</label><select ${fk(K,'outOk')} ${dis}><option value="">Choisir…</option>${['Aucun défaut','Défauts restants'].map(x=>`<option ${o.outOk===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+    ${o.calOk===false||o.outOk==='Défauts restants'?'<div class="miss">Le véhicule ne peut pas être rendu : refaire le recalibrage puis un nouveau diagnostic de sortie, ou orienter vers la concession.</div>':''}`})()):''}
+  ${sec(++n,'Remise du véhicule','',`<div class="row"><div><label>Délai avant de rouler (séchage de la colle)</label><select ${fk(K,'mdat')} ${dis}>${[['30','30 minutes'],['60','1 heure'],['120','2 heures']].map(x=>`<option value="${x[0]}" ${o.mdat===x[0]?'selected':''}>${x[1]}</option>`).join('')}</select></div><div style="align-self:end">${go?`<div class="chip mint" style="font-size:15px;padding:10px 14px">Le client peut repartir à ${hm(go)}</div>`:'<span class="muted">L\'heure de départ s\'affiche à la fin de l\'intervention.</span>'}</div></div>
+   <label style="margin:0">Consignes expliquées au client</label><div class="checks">${CONS.map(c=>`<label><input type="checkbox" ${fk(K,'cons.'+c[0])} ${o.cons[c[0]]?'checked':''} ${dis}>${c[1]}</label>`).join('')}</div>
+   <div><label>Remarques du technicien</label><textarea ${fk(K,'rem')} rows="3" placeholder="Ex. joint d'origine abîmé, rayure existante sur le capot" ${dis}>${esc(o.rem)}</textarea></div>`)}
+  ${sec(++n,'Signature du client','accord sur l\'intervention, le montant de la franchise et la restitution',pad(K,o.sig,ro))}
+  ${ro?'':`<div class="sect" style="background:var(--soft);border:0">${miss.length?`<div class="miss">Il manque : ${miss.join(', ')}.</div>`:'<div style="color:var(--ok);font-weight:600">Tout est complet : l\'ordre peut être clôturé.</div>'}
+  <button class="pri" data-act="or-close" data-id="${d.id}" style="min-height:56px;font-size:17px" ${miss.length?'disabled':''}>Clôturer l'ordre de réparation</button>
+  <button data-act="or-demo" data-id="${d.id}">Remplir pour la démonstration</button></div>`}`;
+};
+const orBon=d=>{const o=ORd(d);const dur=o.t0&&o.t1?Math.round((o.t1-o.t0)/60000):0;const go=o.t1?new Date(o.t1+(+o.mdat)*60000):null;
+  return `<div class="inv"><div class="h"><span>Bon d'intervention OR-${d.id}</span><span>Clôturé</span></div><div class="b">
+  <div><b>Intervention</b> : ${o.t0?hm(o.t0)+' → '+hm(o.t1)+' ('+dur+' min)':'—'} · ${esc(d.rdv?d.rdv.tech:'')}</div>
+  ${d.t!=='rep'?`<div><b>Colle</b> : lot ${esc(o.glot)}, valable jusqu'au ${o.gexp?fd(new Date(o.gexp+'T12:00')):'—'} · ancien vitrage ${o.recy?'recyclé':'non déclaré'}</div>`:''}
+  ${d.adas?`<div><b>Calibrage ADAS</b> : TGS3 d'entrée ${o.att&&o.att.in?esc(o.att.in.name):'—'} (${esc(o.dtcIn||'aucun code relevé')}) · recalibrage ${esc(o.cal)} ${o.calOk?'réussi':'non validé'}, rapport ${o.att&&o.att.cal?esc(o.att.cal.name):'—'} · TGS3 de sortie ${o.att&&o.att.out?esc(o.att.out.name):'—'} (${esc(o.outOk||'—')})</div>`:''}
+  <div><b>Photos</b> : ${Object.keys(o.photos).length} photos horodatées · <b>km</b> ${esc(o.km||'—')}</div>
+  <div><b>Départ du client autorisé</b> à ${go?hm(go):'—'} · ${Object.values(o.cons).filter(Boolean).length} consignes expliquées</div>
+  ${o.rem?`<div><b>Remarques</b> : ${esc(o.rem)}</div>`:''}</div></div>`};
+let rv={plate:'',t:'pb',ag:'9114',slot:null,name:'',phone:'',ins:'Maif',done:null};
+V.rdv=()=>{const days=wk().slice(1,5);
+  if(rv.done)return `<div class="head"><div><h1>Rendez-vous confirmé</h1><p>Voici ce que voit le client après sa réservation sur le site de l'agence.</p></div></div>
+  <div class="card" style="max-width:560px;display:flex;flex-direction:column;gap:10px"><span class="chip ok" style="align-self:flex-start">Confirmé</span><h2>${esc(rv.done.when)}</h2><div>${plateH(rv.done.plate)} · ${TYPES[rv.done.t].n}</div><div class="muted">Agence ${rv.done.ag} · ${esc(agN(rv.done.ag))}. Un SMS de rappel sera envoyé la veille. Le dossier et l'ordre de réparation ont été créés automatiquement.</div><div class="actions"><button data-act="rdv-new">Nouvelle réservation</button><button class="pri" data-open="${rv.done.id}">Voir le dossier créé</button></div></div>`;
+  return `<div class="head"><div><h1>Prendre rendez-vous en ligne</h1><p>Page publique de l'agence, utilisable par le client sur son téléphone. Le rendez-vous arrive directement dans le planning.</p></div></div>
+  <div class="form"><div class="card" style="display:flex;flex-direction:column;gap:16px">
+    <div class="row"><div><label for="rp">Votre immatriculation</label><input id="rp" value="${esc(rv.plate)}" placeholder="AB-123-CD" style="text-transform:uppercase"></div><div><label for="ra">Agence</label><select id="ra">${AG.map(a=>`<option value="${a.id}" ${rv.ag===a.id?'selected':''}>${a.id} · ${esc(a.n)}</option>`).join('')}</select></div></div>
+    <div><label>Votre besoin</label><div class="types">${Object.entries(TYPES).map(([id,t])=>`<button data-rt="${id}" class="${rv.t===id?'on':''}">${glass(id)}${t.n}</button>`).join('')}</div></div>
+    <div><label>Créneau</label><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px">${days.map((dd,i)=>[9,11,14,16].map(h=>{const k=(i+1)+'-'+h;return `<button data-slot="${k}" class="${rv.slot===k?'pri':''}">${dd.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'})} · ${h} h</button>`}).join('')).join('')}</div></div>
+    <div class="row"><div><label for="rn">Nom</label><input id="rn" value="${esc(rv.name)}"></div><div><label for="rph">Téléphone</label><input id="rph" value="${esc(rv.phone)}" placeholder="06 00 00 00 00"></div></div>
+    <div><label for="ri">Assureur</label><select id="ri">${INS.map(i=>`<option ${rv.ins===i?'selected':''}>${i}</option>`).join('')}</select></div>
+    <button class="pri" data-act="rdv-ok" style="min-height:52px" ${rv.slot&&rv.plate.length>4?'':'disabled'}>Confirmer le rendez-vous</button>
+    <p class="muted" style="font-size:13px;margin:0">Données utilisées uniquement pour l'intervention, conformément au RGPD.</p>
+  </div><div class="card sum"><h2>Pas d'avance de frais</h2><p class="muted">Avec une assurance bris de glace, l'agence se charge de la prise en charge. Le client ne paie que sa franchise éventuelle.</p><div style="margin-top:12px">${glass(rv.t).replace('<svg','<svg style="width:100%;max-width:200px;height:auto"')}</div></div></div>`};
+const FL=[['Peugeot 208','GH-114-KP','9113',24310],['Renault Clio','FX-902-LM','9113',51200],['Citroën C3','GA-357-TR','9114',18750],['Dacia Sandero','GL-628-BZ','9114',9400],['Renault Kangoo','FE-773-DN','9114',63900],['Peugeot 208','GK-045-SA','9112',31020],['Toyota Yaris','GD-819-VE','9118',27480],['Renault Clio','GM-260-HC','9119',12050],['Citroën C3','FZ-481-PJ','9120',44660],['Peugeot 2008','GN-733-RW','9121',6200]].map((v,i)=>({id:'VC'+(i+1),i,md:v[0],plate:v[1],ag:v[2],km:v[3],fuel:[4,3,4,2,3,4,1,4,3,4][i],st:i===4?'Entretien':'Disponible',loan:null,draft:null,hist:[]}));
+const FUEL=['Vide','1/4','1/2','3/4','Plein'];
+const VSL=[['avant','Avant'],['arriere','Arrière'],['gauche','Côté gauche'],['droite','Côté droit'],['compteur','Compteur, km et carburant'],['interieur','Intérieur']];
+const ZN={avant:'Pare-chocs avant',capot:'Capot',pb:'Pare-brise',toit:'Toit',lunette:'Lunette arrière',coffre:'Coffre',arriere:'Pare-chocs arrière',avg:'Aile avant gauche',avd:'Aile avant droite',pg:'Portières gauches',pd:'Portières droites',arg:'Aile arrière gauche',ard:'Aile arrière droite'};
+const ZR={avant:[50,24,140,40],capot:[60,66,120,70],pb:[62,138,116,34],toit:[64,174,112,110],lunette:[66,286,108,28],coffre:[62,316,116,46],arriere:[50,364,140,34],avg:[40,66,20,80],avd:[180,66,20,80],pg:[40,150,20,150],pd:[180,150,20,150],arg:[40,304,20,58],ard:[180,304,20,58]};
+const DT=['Rayure','Choc','Bris'];const DC={Rayure:'#FFDD00',Choc:'#e5533d',Bris:'#01438F'};
+const COND=['Franchise de 500 € à la charge du client en cas de dommage responsable','Carburant rendu au même niveau, sinon refacturé 2,00 € le litre','150 km inclus par jour, puis 0,25 € par km','Amendes et péages à la charge du client pendant le prêt','Véhicule non fumeur, pas d\'animaux sans protection','Prêt limité à la durée de l\'intervention, retour à l\'agence de départ'];
+const QL=12.5,PL=2,KMJ=150,KMX=.25,FRA=500;
+{const cand=D.filter(d=>d.st==='Posé'||d.st==='Planifié');[0,2,5,6,8].forEach((i,j)=>{const v=FL[i];const d=cand.find(x=>x.ag===v.ag&&!x.vc&&!(j===3&&x.named))||cand.find(x=>!x.vc&&!x.named);d.vc=v.id;const out=new Date(today);out.setDate(out.getDate()-(j===3?4:j%2));out.setHours(8+j,15);const back=new Date(out);back.setDate(back.getDate()+(j===3?1:2));back.setHours(18,0);v.st='Prêté';v.loan={seed:true,dos:d.id,client:d.client,out,back,km:v.km,fuel:v.fuel,permis:'12AB'+(34567+j*111),pexp:'2031-06-30',photos:{},pts:{},dmg:j%2?{pg:'Rayure'}:{arriere:'Choc'},cond:true,sigOut:null}});
+ FL.forEach((v,i)=>{for(let k=0;k<1+i%3;k++){const o=new Date(today);o.setDate(o.getDate()-12-k*9-i);const r=new Date(o);r.setDate(r.getDate()+1+k%2);v.hist.push({client:pick(FN)+' '+pick(LN),out:o,ret:r,km:60+((i*37+k*53)%180),frais:k===1&&i%4===0?25:0})}})}
+let vcSel=null;
+const late=v=>v.st==='Prêté'&&v.loan.back<new Date();
+const vcObj=(k,id)=>{const v=FL.find(x=>x.id===id);return k==='vo'?v.draft:v.loan};
+function demoCar(v,slot,when){const c=document.createElement('canvas');c.width=480;c.height=360;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,360);gr.addColorStop(0,'#e9edf2');gr.addColorStop(1,'#9aa6b2');g.fillStyle=gr;g.fillRect(0,0,480,360);g.fillStyle='#6f7a84';g.fillRect(0,280,480,80);
+  const col=['#c8102e','#e8e8e8','#2b2b2b','#1f5fbf','#9aa0a6','#f2f2f2','#7a1f2b','#dfe3e8','#3b6e3b','#bdbdbd'][v.i];
+  if(slot==='compteur'){g.fillStyle='#16181b';g.fillRect(40,60,400,220);g.strokeStyle='#e8e8e8';g.lineWidth=4;g.beginPath();g.arc(170,180,80,Math.PI*.8,Math.PI*2.2);g.stroke();g.beginPath();g.arc(340,190,50,Math.PI,Math.PI*2);g.stroke();g.fillStyle='#FFDD00';g.font='bold 26px Inter, sans-serif';g.fillText(String(v.loan?v.loan.km:v.km).replace(/\B(?=(\d{3})+$)/g,' ')+' km',110,250);g.fillStyle='#fff';g.font='15px Inter';g.fillText('Carburant '+FUEL[(v.loan||v).fuel],290,230)}
+  else if(slot==='interieur'){g.fillStyle='#3a3f45';g.fillRect(60,120,150,180);g.fillRect(270,120,150,180);g.fillStyle='#4b5157';g.fillRect(80,60,110,80);g.fillRect(290,60,110,80);g.fillStyle='#22262a';g.beginPath();g.arc(240,320,60,Math.PI,0);g.fill()}
+  else if(slot==='permis'){g.fillStyle='#f3c6d3';g.fillRect(80,80,320,200);g.fillStyle='#c94f74';g.fillRect(80,80,320,36);g.fillStyle='#fff';g.font='bold 16px Inter';g.fillText('PERMIS DE CONDUIRE',100,104);g.fillStyle='#9aa6b2';g.fillRect(100,135,80,100);g.fillStyle='#5b5b5b';for(let i=0;i<5;i++)g.fillRect(200,140+i*20,170-i*18,8)}
+  else{const side=slot==='gauche'||slot==='droite';g.fillStyle=col;if(side){g.beginPath();g.moveTo(40,250);g.lineTo(60,190);g.lineTo(150,180);g.lineTo(200,130);g.lineTo(330,128);g.lineTo(390,180);g.lineTo(445,195);g.lineTo(450,250);g.closePath();g.fill();g.fillStyle='#b9cfe6';g.beginPath();g.moveTo(210,138);g.lineTo(320,136);g.lineTo(370,180);g.lineTo(170,182);g.closePath();g.fill()}else{g.beginPath();g.moveTo(70,250);g.lineTo(80,160);g.lineTo(140,100);g.lineTo(340,100);g.lineTo(400,160);g.lineTo(410,250);g.closePath();g.fill();g.fillStyle='#b9cfe6';g.beginPath();g.moveTo(150,110);g.lineTo(330,110);g.lineTo(375,165);g.lineTo(105,165);g.closePath();g.fill();g.fillStyle='#fff';g.fillRect(190,205,100,24);g.fillStyle='#111';g.font='bold 15px Inter';g.fillText(v.plate,196,223)}
+    g.fillStyle='#16181b';[side?[110,250]:[110,255],side?[370,250]:[370,255]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,side?34:0,0,7);g.fill()});if(!side){g.fillRect(85,245,50,30);g.fillRect(345,245,50,30)}}
+  g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,480,30);g.fillStyle='#fff';g.font='14px Inter, sans-serif';g.fillText(fd(when)+' '+hm(when)+' · '+v.plate+' · GPS agence '+v.ag,12,20);return c.toDataURL('image/jpeg',.82)}
+function carSVG(key,marks,prev,ro){return `<svg viewBox="0 0 240 420" class="car" role="img" aria-label="Schéma du véhicule vu de dessus">
+  ${[[28,84],[200,84],[28,300],[200,300]].map(([x,y])=>`<rect x="${x}" y="${y}" width="12" height="52" rx="4" fill="var(--ink)"/>`).join('')}
+  <rect x="40" y="20" width="160" height="382" rx="44" fill="var(--soft)" stroke="var(--ink)" stroke-width="2"/>
+  ${Object.entries(ZR).map(([z,[x,y,w,h]])=>{const p=prev&&prev[z],m=marks[z];const fill=m?DC[m]:p?'var(--mute)':'transparent';const click=!ro&&!p;return `<rect ${click?`data-zone="${key}|${z}"`:''} x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fill}" fill-opacity="${m?.9:p?.4:1}" stroke="var(--line)" style="cursor:${click?'pointer':'default'}"><title>${ZN[z]}</title></rect>`}).join('')}
+  <text x="120" y="14" text-anchor="middle" font-size="12" fill="var(--mute)">Avant du véhicule</text></svg>`}
+const dmgList=(marks,prev)=>{const r=[];if(prev)Object.entries(prev).forEach(([z,t])=>r.push(`<li><span class="chip">${t}</span> ${ZN[z]} <span class="muted">· constaté au départ</span></li>`));Object.entries(marks).forEach(([z,t])=>r.push(`<li><span class="chip" style="background:${DC[t]};color:${t==='Rayure'?'#0b0b0b':'#fff'}">${t}</span> ${ZN[z]}${prev?' <b style="color:var(--bad)">· nouveau</b>':''}</li>`));return r.length?`<ul class="dl2">${r.join('')}</ul>`:'<p class="muted" style="margin:0">Aucun dégât signalé.</p>'};
+const fuelPick=(key,val,ro)=>`<div class="seg">${FUEL.map((f,i)=>`<button data-act="vc-fuel" data-k="${key}" data-n="${i}" class="${val===i?'on':''}" ${ro?'disabled':''}>${f}</button>`).join('')}</div>`;
+const vcMissOut=v=>{const x=v.draft;const m=[];if(!x.dos)m.push('dossier client');if(!x.permis||!x.pexp)m.push('permis de conduire');else if(new Date(x.pexp)<today)m.push('permis expiré');if(!x.photos.permis)m.push('photo du permis');VSL.forEach(s=>{if(!x.photos[s[0]])m.push('photo « '+s[1].toLowerCase()+' »')});if(!x.cond)m.push('acceptation des conditions');if(!x.sigOut)m.push('signature du client');return m};
+const vcBill=v=>{const L=v.loan;const days=Math.max(1,Math.ceil((Date.now()-L.out)/864e5));const dk=Math.max(0,(+String(L.kmIn).replace(/\D/g,'')||L.km)-L.km);const xk=Math.max(0,dk-days*KMJ);const fq=Math.max(0,L.fuel-L.fuelIn);const nd=Object.keys(L.retDmg).length;
+  const lines=[[`${dk} km parcourus en ${days} jour${days>1?'s':''} (${days*KMJ} km inclus)`,xk*KMX],[fq?`Carburant manquant : ${fq*25} % du réservoir, ${(fq*QL).toLocaleString('fr-FR')} L`:'Carburant rendu au même niveau',fq*QL*PL],[nd?`${nd} nouveau${nd>1?'x':''} dégât${nd>1?'s':''} : franchise`:'Aucun nouveau dégât',nd?FRA:0]];return {lines,tot:lines.reduce((s,l)=>s+l[1],0),dk}};
+const vcMissIn=v=>{const L=v.loan;const m=[];const k=+String(L.kmIn).replace(/\D/g,'');if(!k||k<L.km)m.push('kilométrage de retour');VSL.forEach(s=>{if(!L.retPhotos[s[0]])m.push('photo retour « '+s[1].toLowerCase()+' »')});if(!L.sigIn)m.push('signature du client');return m};
+V.courtoisie=()=>{
+  const v=vcSel&&FL.find(x=>x.id===vcSel.id);
+  if(v&&vcSel.mode==='out'&&v.draft)return vcOut(v);
+  if(v&&vcSel.mode==='in'&&v.loan)return vcIn(v);
+  const fl=FL.filter(v=>cur==='all'||v.ag===cur);
+  const n=k=>fl.filter(v=>v.st===k).length;const lt=fl.filter(late);
+  return `<div class="head"><div><h1>${n('Prêté')} véhicules prêtés, ${n('Disponible')} disponibles</h1><p>Chaque prêt a son état des lieux photo au départ et au retour, signé par le client, pour éviter tout litige</p></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Disponibles</div><div class="v">${n('Disponible')}</div><div class="s">prêts à partir</div></div>
+  <div class="kpi"><div class="s">Prêtés</div><div class="v">${n('Prêté')}</div><div class="s">chez des clients</div></div>
+  <div class="kpi"><div class="s">Retours en retard</div><div class="v" style="color:${lt.length?'var(--bad)':'inherit'}">${lt.length}</div><div class="s">client à relancer</div></div>
+  <div class="kpi"><div class="s">Frais refacturés</div><div class="v">${eur(fl.reduce((s,v)=>s+v.hist.reduce((a,h)=>a+h.frais,0),0))}</div><div class="s">carburant, km, dégâts</div></div></div>
+  <div class="fleet">${fl.map(v=>{const L=v.loan;const h=v.hist[0];
+    return `<div class="veh2 ${late(v)?'late':''}"><div class="top"><div><b>${esc(v.md)}</b><div style="margin-top:6px">${plateH(v.plate)}</div></div><span class="chip ${v.st==='Disponible'?'ok':v.st==='Prêté'?(late(v)?'bad':'mint'):''}">${late(v)?'Retour en retard':v.st}</span></div>
+    <div class="muted" style="font-size:13.5px">Agence ${v.ag} · ${v.km.toLocaleString('fr-FR')} km · carburant ${FUEL[v.fuel]}</div><div class="fuel"><i style="width:${v.fuel*25}%"></i></div>
+    ${L?`<div style="font-size:14px">Prêté à <b style="font-family:Inter;font-size:14px">${esc(L.client)}</b> le ${fd(L.out)} à ${hm(L.out)}<br>Retour prévu le ${fd(L.back)} · <a href="#" data-open="${L.dos}" style="color:inherit">dossier ${L.dos}</a></div>`:''}
+    <div class="muted" style="font-size:13px">${v.hist.length} prêt${v.hist.length>1?'s':''} · dernier rendu le ${fd(h.ret)}${h.frais?' · '+eur(h.frais)+' refacturés':''}</div>
+    <div class="actions">${v.st==='Disponible'?`<button class="pri" data-act="vc-open" data-v="${v.id}" data-m="out">Préparer un prêt</button><button data-act="vc-maint" data-v="${v.id}">Entretien</button>`:v.st==='Prêté'?`<button class="pri" data-act="vc-open" data-v="${v.id}" data-m="in">Retour du véhicule</button>${late(v)?`<button data-act="vc-rel" data-v="${v.id}">Relancer</button>`:''}`:`<button data-act="vc-maint" data-v="${v.id}">Remettre en service</button>`}</div>
+    </div>`}).join('')}</div>`};
+const vcHead=(v,t,sub)=>`<div><button data-act="vc-back">‹ Tous les véhicules</button></div><div class="orhead"><div><span style="font-size:13px;opacity:.8">${t}</span><h1 style="margin-top:6px">${esc(v.md)}</h1><div style="margin-top:10px">${plateH(v.plate)}</div></div><div style="text-align:right;font-size:14px">${sub}</div></div>`;
+const sec2=(n,t,sub,body)=>`<div class="sect"><h2>${n}. ${t}${sub?`<span>${sub}</span>`:''}</h2>${body}</div>`;
+function vcOut(v){const x=v.draft;const K='vo|'+v.id;const miss=vcMissOut(v);
+  const cand=Ds().filter(d=>(d.st==='Planifié'||d.st==='Posé')&&!d.vc);const opts=cand.filter(d=>d.ag===v.ag).concat(cand.filter(d=>d.ag!==v.ag)).slice(0,40);
+  const pbad=x.pexp&&new Date(x.pexp)<today;
+  return `${vcHead(v,'Départ en prêt · agence '+v.ag,`État des lieux de départ<br><span style="opacity:.8">${fd(new Date())} à ${hm(new Date())}</span>`)}
+  ${sec2(1,'Client et permis','',`<div class="row"><div><label>Dossier du client</label><select ${fk(K,'dos')}><option value="">Choisir le dossier…</option>${opts.map(d=>`<option value="${d.id}" ${x.dos===d.id?'selected':''}>${d.id} · ${esc(d.client)} · ${esc(d.plate)}</option>`).join('')}</select></div><div><label>Retour prévu</label><input type="date" ${fk(K,'back')} value="${esc(x.back)}"></div></div>
+   <div class="row"><div><label>N° du permis de conduire</label><input ${fk(K,'permis')} value="${esc(x.permis)}" placeholder="Ex. 12AB34567"></div><div><label>Valable jusqu'au</label><input type="date" ${fk(K,'pexp')} value="${esc(x.pexp)}"></div></div>${pbad?'<div class="miss">Permis expiré : le prêt est impossible.</div>':''}
+   <div class="shots" style="max-width:340px">${shot(K+'|permis','Photo du permis (recto)',x.photos.permis,1,false,x.pts.permis)}</div>`)}
+  ${sec2(2,'Compteur et carburant au départ','',`<div class="row"><div><label>Kilométrage au départ</label><input inputmode="numeric" ${fk(K,'km')} value="${esc(x.km)}"></div><div><label>Niveau de carburant</label>${fuelPick(K,x.fuel)}</div></div>`)}
+  ${sec2(3,'Photos du véhicule au départ','6 photos obligatoires, horodatées et géolocalisées à l\'agence',`<div class="shots">${VSL.map(s=>shot(K+'|'+s[0],s[1],x.photos[s[0]],1,false,x.pts[s[0]])).join('')}</div>`)}
+  ${sec2(4,'Dégâts existants','touchez une zone : rayure, puis choc, puis bris, puis effacer',`<div class="dmg">${carSVG(K,x.dmg,null,false)}<div><div class="legend">${DT.map(t=>`<span><i style="background:${DC[t]}"></i>${t}</span>`).join('')}</div>${dmgList(x.dmg)}<p class="muted" style="font-size:13.5px">Chaque dégât marqué ici est montré au client avant signature. Il ne pourra pas lui être reproché au retour.</p></div></div>`)}
+  ${sec2(5,'Conditions du prêt','',`<ul class="dl2">${COND.map(c=>`<li>${c}</li>`).join('')}</ul><div class="checks"><label><input type="checkbox" ${fk(K,'cond')} ${x.cond?'checked':''}>Le client a lu et accepté les conditions du prêt</label></div>`)}
+  ${sec2(6,'Signature du client','sur la tablette, avec les photos et le schéma ci-dessus',pad(K,x.sigOut,false))}
+  <div class="sect" style="background:var(--soft);border:0">${miss.length?`<div class="miss">Il manque : ${miss.join(', ')}.</div>`:'<div style="color:var(--ok);font-weight:600">État des lieux complet : le véhicule peut partir.</div>'}
+  <button class="pri" data-act="vc-go" data-v="${v.id}" style="min-height:56px;font-size:17px" ${miss.length?'disabled':''}>Valider le départ du véhicule</button>
+  <button data-act="vc-demo-out" data-v="${v.id}">Remplir pour la démonstration</button></div>`}
+function vcIn(v){const L=v.loan;const K='vi|'+v.id;const miss=vcMissIn(v);const b=vcBill(v);
+  return `${vcHead(v,'Retour de prêt · dossier '+L.dos,`${esc(L.client)}<br><span style="opacity:.8">Parti le ${fd(L.out)} à ${hm(L.out)} · ${L.km.toLocaleString('fr-FR')} km · ${FUEL[L.fuel]}</span>${late(v)?'<br><span style="color:#FFDD00">Retour en retard</span>':''}`)}
+  ${sec2(1,'Compteur et carburant au retour','',`<div class="row"><div><label>Kilométrage au retour</label><input inputmode="numeric" ${fk(K,'kmIn')} value="${esc(L.kmIn)}" placeholder="Au départ : ${L.km}"></div><div><label>Niveau de carburant</label>${fuelPick(K,L.fuelIn)}</div></div>`)}
+  ${sec2(2,'Photos départ et retour','comparez chaque angle côte à côte',`<div class="cmp">${VSL.map(s=>`<div class="pair"><div class="shots1">${shot('',`Départ · ${s[1]}`,L.photos[s[0]],0,true,L.pts[s[0]])}</div><div class="shots1">${shot(K+'|'+s[0],`Retour · ${s[1]}`,L.retPhotos[s[0]],1,false,L.retPts[s[0]])}</div></div>`).join('')}</div>`)}
+  ${sec2(3,'Dégâts au retour','les dégâts du départ sont grisés ; marquez seulement les nouveaux',`<div class="dmg">${carSVG(K,L.retDmg,L.dmg,false)}<div><div class="legend">${DT.map(t=>`<span><i style="background:${DC[t]}"></i>${t}</span>`).join('')}<span><i style="background:var(--mute);opacity:.5"></i>Constaté au départ</span></div>${dmgList(L.retDmg,L.dmg)}</div></div>`)}
+  ${sec2(4,'Bilan et frais','',`<table class="lines"><tbody>${b.lines.map(l=>`<tr><td>${l[0]}</td><td class="num">${eur2(l[1])}</td></tr>`).join('')}<tr class="tot"><td>Total à refacturer au client</td><td class="num">${eur2(b.tot)}</td></tr></tbody></table>
+   <div class="checks"><label><input type="checkbox" ${fk(K,'bill')} ${L.bill?'checked':''}>Ajouter ces frais au dossier ${L.dos}</label></div>`)}
+  ${sec2(5,'Signature du client au retour','',pad(K,L.sigIn,false))}
+  <div class="sect" style="background:var(--soft);border:0">${miss.length?`<div class="miss">Il manque : ${miss.join(', ')}.</div>`:'<div style="color:var(--ok);font-weight:600">Retour complet : le prêt peut être clôturé.</div>'}
+  <button class="pri" data-act="vc-end" data-v="${v.id}" style="min-height:56px;font-size:17px" ${miss.length?'disabled':''}>Clôturer le prêt</button>
+  <button data-act="vc-demo-in" data-v="${v.id}">Remplir pour la démonstration</button></div>`}
+V.journal=()=>`<div class="head"><div><h1>Chaque accès est tracé, rien ne peut être effacé</h1><p>${J.length} événements · chaque ligne porte l'empreinte de la précédente</p></div><button class="pri" data-act="verify">Vérifier l'intégrité</button></div>
+  <div class="alert"><b style="color:var(--bad)">Alerte</b><span>Cette nuit à 02:14, tentative de connexion depuis un appareil non enregistré sur le compte K. Haddad (9113). Connexion refusée, gérant prévenu.</span></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Détail</th><th>Empreinte</th></tr></thead><tbody>
+  ${J.slice(0,120).map(e=>`<tr${e.alert?' style="background:color-mix(in srgb,var(--bad) 7%,transparent)"':''}><td class="mono">${ft(e.w)}</td><td>${esc(e.u)}</td><td>${e.alert?`<span class="chip bad">${esc(e.a)}</span>`:esc(e.a)}</td><td>${esc(e.det)}</td><td class="hash">${e.h}</td></tr>`).join('')}
+  </tbody></table></div>`;
+
+V.securite=()=>`<div class="head"><div><h1>Sécurité : tous les voyants au vert</h1><p>Vue réservée à la direction · contrôles mis à jour en continu</p></div></div>
+  <div class="sec">
+    <div class="card"><h3>Double authentification</h3><div class="big">100 %</div><p>des 42 comptes. Clé physique pour les 9 gérants et la direction.</p></div>
+    <div class="card"><h3>Chiffrement</h3><div class="big">3 niveaux</div><p>TLS 1.3 en transit, AES-256 au repos, et coordonnées chiffrées champ par champ avec une clé par agence.</p></div>
+    <div class="card"><h3>Hébergement</h3><div class="big">France</div><p>Offre qualifiée SecNumCloud, deux centres de données, comptes au nom de la société.</p></div>
+    <div class="card"><h3>Dernière sauvegarde</h3><div class="big">02:00</div><p>cette nuit, non modifiable pendant 30 jours. Sauvegarde continue : 5 minutes de perte au plus.</p></div>
+    <div class="card"><h3>Test de restauration</h3><div class="big">Réussi</div><p>le 1er du mois, base complète restaurée en 1 h 12 dans un environnement isolé.</p></div>
+    <div class="card"><h3>Test d'intrusion</h3><div class="big">Prévu</div><p>par un prestataire qualifié PASSI avant le pilote, rapport transmis au réseau.</p></div>
+  </div>
+  <div class="card"><h2>Appareils enregistrés</h2><div class="scroll"><table class="stack"><thead><tr><th>Appareil</th><th>Agence</th><th>Utilisateur</th><th>Dernière activité</th><th></th></tr></thead><tbody>
+  ${[['PC bureau','9113',ME.n,'à l\'instant'],['PC accueil','9114','S. Martin','il y a 12 min'],['Tablette atelier','9114','T. Roux','il y a 40 min'],['PC accueil','9118','L. Girard','hier'],['Téléphone inconnu','—','K. Haddad','cette nuit, refusé']].map((r,i)=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${i===4?'<span class="chip bad">Bloqué</span>':'<button data-act="revoke">Révoquer</button>'}</td></tr>`).join('')}
+  </tbody></table></div></div>`;
+
+/* tiroir dossier */
+let shown={};
+const openD=id=>{const d=D.find(x=>x.id===id);if(!d)return;log(ME.n,'Ouverture du dossier',d.id+' · '+d.plate);drawD(d);$('#veil').style.display='block';$('#drawer').classList.add('open')};
+const closeD=()=>{$('#veil').style.display='none';$('#drawer').classList.remove('open');render()};
+const drawD=d=>{const i=ST.indexOf(d.st);const u=due(d);const sh=shown[d.id];
+  const mask=s=>s.replace(/\d(?=.*\d{2})/g,'•');
+  const nxt={Devis:['Planifier la pose','plan'],'Planifié':['Marquer comme posé','pose'],'Posé':['Émettre la facture électronique','fact'],'Facturé':['Enregistrer le règlement','pay']}[d.st];
+  $('#drawer').innerHTML=`<div class="in" style="position:relative"><button class="x" data-act="close" aria-label="Fermer">Fermer</button>
+  <div><span class="muted" style="font-size:13px">Dossier ${d.id} · agence ${d.ag}</span><h2 style="font-size:26px;margin-top:6px">${esc(d.mk+' '+d.md)}</h2><div style="margin-top:8px">${plateH(d.plate)} ${stChip(d.st)}</div></div>
+  <div class="steps">${ST.map((s,j)=>`<div class="${j<i?'done':j===i?'now':''}">${s}</div>`).join('')}</div>
+  <dl class="dl">${d.rdv&&d.st==='Planifié'?`<dt>Rendez-vous</dt><dd>${(()=>{const x=wk()[d.rdv.day];return x.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})})()} à ${d.rdv.h} h · ${esc(d.rdv.tech)}</dd>`:''}${d.vc?`<dt>Véhicule prêté</dt><dd>${esc((FL.find(v=>v.id===d.vc)||{}).md||'')} · ${esc((FL.find(v=>v.id===d.vc)||{}).plate||'')}</dd>`:''}<dt>Prestation</dt><dd>${TYPES[d.t].n}${d.adas?' + calibrage ADAS':''}</dd><dt>Date</dt><dd>${fd(d.date)}</dd>
+  <dt>Client</dt><dd>${esc(d.client)}</dd><dt>Téléphone</dt><dd class="mono">${sh?esc(d.phone):esc(mask(d.phone))}</dd><dt>E-mail</dt><dd>${sh?esc(d.email):'••••••@exemple.fr'}</dd>
+  <dt>Assureur</dt><dd>${esc(d.ins||'Sans assurance')}${d.ins?' · franchise '+eur2(d.fr):''}</dd><dt>Fournisseur</dt><dd>${d.sup?d.sup+' · '+aSt(d)[0]:'Aucun achat (réparation)'}</dd></dl>
+  ${sh?'':'<button data-act="reveal" data-id="'+d.id+'">Afficher les coordonnées (action tracée)</button>'}
+  <table class="lines"><tbody><tr><td>Total HT</td><td class="num">${eur2(d.ht)}</td></tr><tr><td>TVA 20 %</td><td class="num">${eur2(d.ttc-d.ht)}</td></tr><tr class="tot"><td>Total TTC</td><td class="num">${eur2(d.ttc)}</td></tr>
+  ${d.sup?`<tr><td class="muted">Marge brute (HT − achat vitrage)</td><td class="num">${eur2(d.ht-(d.achat&&!d.achat.miss?d.achat.cost:d.cost))} · ${Math.round((d.ht-(d.achat&&!d.achat.miss?d.achat.cost:d.cost))/d.ht*100)} %</td></tr>`:''}
+  ${d.extra?`<tr><td class="muted">Frais véhicule de courtoisie à refacturer</td><td class="num">${eur2(d.extra)}</td></tr>`:''}
+  ${u?`<tr><td class="muted">Reste dû</td><td class="num" style="color:var(--bad)">${eur2(u.tot)}</td></tr>`:''}</tbody></table>
+  ${d.inv?`<div class="inv"><div class="h"><span>Facture électronique n° ${d.inv}</span><span>Factur-X</span></div><div class="b">
+    <div>Déposée sur la plateforme agréée · ${d.st==='Payé'?'encaissée':'transmise à '+esc(d.ins||'client')}</div>
+    <div class="muted">Mentions 2027 incluses : SIREN du client, nature biens et services, adresse de livraison, option TVA sur les débits.</div></div></div>`:''}
+  ${d.or&&Object.keys(d.or.photos).length?`<div><div class="muted" style="font-size:13px;margin-bottom:6px">Photos de l'ordre de réparation</div><div class="thumbs">${Object.values(d.or.photos).map(u=>`<img src="${u}" alt="">`).join('')}</div></div>`:''}
+  ${nxt?`<div class="actions">${d.st==='Planifié'?`<button class="pri" data-act="or-open" data-id="${d.id}">Ouvrir l'ordre de réparation</button>`:`<button class="pri" data-act="${nxt[1]}" data-id="${d.id}">${nxt[0]}</button>`}</div>`:''}
+  <p class="muted" style="font-size:13px;margin:0">Ouverture enregistrée dans le journal des accès.</p></div>`;
+};
+
+/* ===== CRM, gestion et administration ===== */
+let s2=2026;const r2=()=>{s2=(s2*16807)%2147483647;return (s2-1)/2147483646};const p2=a=>a[Math.floor(r2()*a.length)];
+const TECHS=['T. Roux','M. Benali','J. Petit','A. Fontaine'];
+const AP=[{id:'P1',n:'Garage des Tanneries',t:'Garage',ag:'9114',c:'M. Leroy',rt:30},{id:'P2',n:'Carrosserie du Plateau',t:'Carrossier',ag:'9113',c:'Mme Vidal',rt:30},{id:'P3',n:'Auto Concept 91',t:'Concession',ag:'9118',c:'M. Perrin',rt:40},{id:'P4',n:'Essonne Location',t:'Loueur',ag:'9113',c:'Service parc',rt:0},{id:'P5',n:'Garage de la Gare',t:'Garage',ag:'9119',c:'M. Henry',rt:30},{id:'P6',n:'Cabinet Assur\'Conseil',t:'Courtier',ag:'9120',c:'Mme Roche',rt:20},{id:'P7',n:'Contrôle Technique Seine',t:'Centre de contrôle',ag:'9121',c:'M. Blanc',rt:15},{id:'P8',n:'Dépannage Sud 91',t:'Dépanneur',ag:'9112',c:'M. Caron',rt:25}];
+{const FN2=['Alexandre','Amandine','Bastien','Bruno','Céline','Chloé','David','Élodie','Fabien','Farid','Gaëlle','Grégory','Hélène','Isabelle','Jérôme','Karima','Kevin','Leïla','Manon','Marc','Mathieu','Mélanie','Mohamed','Nathan','Océane','Olivier','Pauline','Rachid','Romain','Samia','Sébastien','Sonia','Valérie','Vincent','Xavier','Yasmina'],LN2=['Aubert','Barbier','Benoît','Blanchard','Bonnet','Boyer','Brunet','Carpentier','Charpentier','Collin','Dumont','Dupuis','Fabre','Fleury','Gauthier','Gérard','Guérin','Henry','Hoarau','Joly','Lacroix','Laurent','Lebrun','Leclerc','Leroy','Lucas','Marchand','Masson','Mercier','Meyer','Michel','Nicolas','Noël','Perrin','Picard','Renard','Robin','Roger','Schmitt','Vidal'];const used=new Set(D.filter(d=>d.named||d.pro).map(d=>d.client));const prev=[];
+  for(const d of [...D].reverse()){if(d.named||d.pro)continue;if(prev.length>20&&r2()<.1){const o=prev[Math.floor(r2()*prev.length)];d.client=o.client;d.phone=o.phone;d.email=o.email;continue}let n;do{n=p2(FN2.concat(FN))+' '+p2(LN2.concat(LN))}while(used.has(n));used.add(n);d.client=n;d.email=n.split(' ')[0].toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')+'@exemple.fr';prev.push(d)}}
+FL.forEach(v=>{if(v.loan){const d=D.find(x=>x.id===v.loan.dos);if(d)v.loan.client=d.client}});
+const SRC=['Assureur (orientation)','Assureur (orientation)','Assureur (orientation)','Site web','Bouche-à-oreille','Apporteur','Apporteur','Passage en agence','Google'];
+const COMG=['Intervention rapide, très professionnel.','Technicien ponctuel et soigneux.','Véhicule rendu propre, rien à redire.','Explications claires sur la franchise.','Calibrage fait sur place, parfait.','Aucune avance de frais, très pratique.'],COMB=['Un peu d\'attente à l\'accueil.','Rendez-vous décalé une fois.','Pas rappelé après la pose.'];
+const REJ=['N° de sinistre manquant','Franchise incohérente avec le contrat','Photo avant intervention absente','Tarif hors barème convention'];
+D.forEach(d=>{
+  d.tech=d.tech||(d.rdv?d.rdv.tech:p2(TECHS));
+  d.src=d.pro?'Contrat flotte':p2(SRC);if(d.src==='Apporteur'){const l=AP.filter(a=>a.ag===d.ag);d.ap=p2(l.length?l:AP).id}
+  if(d.st==='Payé'){d.payDa=Math.max(0,d.da-Math.floor(3+r2()*(d.ins?45:5)));d.mode=d.ins?'Virement assureur':p2(['CB','CB','CB','Chèque','Virement','Espèces']);d.remis=d.mode!=='Chèque'||d.payDa>4}
+  if(d.inv){d.edi=d.ins?(d.st==='Facturé'&&!d.named&&r2()<.03?'Rejetée':d.st==='Payé'?'Encaissée':'Reçue par l\'assureur'):(d.pro?'Déposée (Factur-X)':'Remise au client');if(d.edi==='Rejetée')d.rej=p2(REJ)}
+  if(['Posé','Facturé','Payé'].includes(d.st)&&!d.named&&r2()<.48){const x=r2();d.note=x<.62?5:x<.86?4:x<.95?3:x<.985?2:1;d.com=d.note>=4?p2(COMG):p2(COMB)}
+});
+/* clients */
+const CM=new Map();
+const cliMeta=d=>{let c=CM.get(d.client);if(!c){c={id:'C'+(1001+CM.size),n:d.client,pro:d.pro,phone:d.phone,email:d.email,ag:d.ag,optSms:!!d.named||r2()<.72,optMail:r2()<.55,tl:[],since:d.date};CM.set(d.client,c)}if(d.date<c.since)c.since=d.date;return c};
+D.forEach(cliMeta);
+const clients=()=>{const m=new Map();for(const d of D){if(!inAg(d))continue;const c=cliMeta(d);if(!m.has(c.n))m.set(c.n,{c,ds:[]});m.get(c.n).ds.push(d)}return [...m.values()]};
+const FLEET={'Temsys Fleet':{rem:12,delai:'45 jours fin de mois',ct:'Gestion de parc'},'Spie Citynetworks':{rem:10,delai:'60 jours',ct:'Service achats'},'ADC Automobile':{rem:8,delai:'30 jours',ct:'Atelier'},'Loc Essonne Utilitaires':{rem:15,delai:'30 jours fin de mois',ct:'Responsable flotte'},'Taxi Seine Sud':{rem:5,delai:'Comptant',ct:'Gérant'}};
+/* prospects */
+const STG=['À contacter','Contacté','Rendez-vous','Proposition','Signé'];
+const PR=[{n:'Garage Moderne',t:'Garage',stg:0,ag:'9114',pot:8},{n:'Ambulances Val de Seine',t:'Flotte',stg:1,ag:'9113',pot:24},{n:'Auto-école Conduite 91',t:'Flotte',stg:2,ag:'9118',pot:6},{n:'Carrosserie Duval',t:'Carrossier',stg:1,ag:'9119',pot:10},{n:'Parc municipal (collectivité)',t:'Collectivité',stg:3,ag:'9114',pot:30},{n:'VTC Essonne Services',t:'Flotte',stg:0,ag:'9120',pot:15},{n:'Garage du Lac',t:'Garage',stg:4,ag:'9112',pot:12}];
+/* tâches */
+const TK=[];let tkN=0;
+const addTk=(t,due,who,ag,id,kind)=>TK.unshift({k:++tkN,t,due,who,ag,id,kind,done:false});
+D.filter(d=>d.st==='Devis'&&d.da>=1).slice(0,18).forEach(d=>addTk('Relancer le devis '+d.plate+' · '+d.client,d.da>2?-1:0,'Accueil',d.ag,d.id,'Devis'));
+D.filter(d=>d.st==='Facturé'&&d.ins&&d.da>75).slice(0,12).forEach(d=>addTk('Appeler '+d.ins+' : facture '+d.inv+' due depuis '+d.da+' jours',-Math.floor(r2()*4),'Gérant',d.ag,d.id,'Recouvrement'));
+D.filter(d=>d.note&&d.note<=3&&d.da<=20).forEach(d=>addTk('Rappeler '+d.client+' après son avis '+d.note+'/5',0,'Gérant',d.ag,d.id,'Satisfaction'));
+D.filter(d=>d.st==='Planifié'&&d.rdv&&d.rdv.day===1).slice(0,10).forEach(d=>addTk('Confirmer la pose de demain : '+d.plate,0,'Accueil',d.ag,d.id,'Planning'));
+D.filter(d=>d.edi==='Rejetée').forEach(d=>addTk('Corriger la facture rejetée '+d.inv+' ('+d.ins+')',-1,'Comptabilité',d.ag,d.id,'Facturation'));
+AP.slice(0,5).forEach((a,i)=>addTk('Visite commerciale : '+a.n,i+2,'Gérant',a.ag,null,'Commercial'));
+TK.sort((a,b)=>a.due-b.due);
+/* campagnes */
+const SEG=[{id:'avis',n:'Clients ravis (5/5) : demander un avis Google',f:x=>x.ds.some(d=>d.note===5)},{id:'rep',n:'Réparation d\'impact il y a plus de 3 mois',f:x=>x.ds.some(d=>d.t==='rep'&&d.da>90)},{id:'devis',n:'Devis non transformés',f:x=>x.ds.some(d=>d.st==='Devis')},{id:'pro',n:'Flottes professionnelles',f:x=>x.c.pro},{id:'all',n:'Tous les clients',f:()=>true}];
+const TPL={avis:'Bonjour {prenom}, merci d\'avoir choisi votre agence {agence}. Votre avis compte : laissez-nous une note en 30 secondes {lien}. STOP au 36180',rep:'Bonjour {prenom}, votre pare-brise a été réparé il y a quelques mois. Un contrôle gratuit vous attend à l\'agence {agence}. STOP au 36180',devis:'Bonjour {prenom}, votre devis vitrage vous attend. Prise en charge assurance sans avance de frais, RDV en 1 clic {lien}. STOP au 36180',pro:'Bonjour, l\'agence {agence} vous propose un contrat flotte : intervention sur site, facture mensuelle unique. Contactez-nous.',all:'Bonjour {prenom}, l\'agence {agence} vous souhaite une bonne route. STOP au 36180'};
+const CP=[{d:ago(34),n:'Contrôle des impacts avant l\'hiver',seg:'Réparation d\'impact il y a plus de 3 mois',sent:1184,clic:9.1,rdv:37},{d:ago(71),n:'Demande d\'avis Google',seg:'Clients ravis (5/5)',sent:212,clic:31.4,rdv:0},{d:ago(118),n:'Offre flotte rentrée',seg:'Flottes professionnelles',sent:46,clic:12.5,rdv:4}];
+/* stock */
+const CONSO=[['Colle polyuréthane 1 h','cartouche',6,24],['Primaire verre et carrosserie','flacon',3,10],['Kit résine de réparation','kit',5,20],['Fil de découpe','rouleau',2,8],['Adhésifs de maintien','lot',4,15]];
+const SK=[],SC=[],CMD=[];let cmdN=5200;
+AG.forEach(a=>{const n=6+Math.floor(r2()*6);for(let i=0;i<n;i++){const v=p2(VEH);const x=r2();const t=x<.6?'pb':x<.8?'lat':'lun';SK.push({ag:a.id,ref:(r2()<.5?'SEK':'PIL')+(1000+Math.floor(r2()*8999))+(t==='pb'?'AGN':t==='lat'?'LGS':'BGS'),lib:TYPES[t].n+' '+v[0]+' '+v[1],q:1+Math.floor(r2()*3),loc:'Rack '+'ABC'[Math.floor(r2()*3)]+(1+Math.floor(r2()*6)),pu:Math.round((t==='pb'?180:t==='lat'?70:150)*(.8+r2()*.6)),age:Math.floor(r2()*170)})}
+  CONSO.forEach(c=>SC.push({ag:a.id,lib:c[0],u:c[1],min:c[2],q:Math.floor(r2()*c[3]),lot:c[0].startsWith('Colle')?'PU-'+(2400+Math.floor(r2()*500)):'',exp:c[0].startsWith('Colle')?Math.floor(r2()*120)-8:null}))});
+for(let i=0;i<7;i++){const a=p2(AG);CMD.push({n:'CMD-'+(++cmdN),sup:p2(['VSF','Autover']),ag:a.id,da:Math.floor(r2()*12),lines:1+Math.floor(r2()*4),mt:Math.round(150+r2()*900),st:p2(['En attente','Expédiée','Reçue','Reçue'])})}
+/* comptes utilisateurs */
+const US=[['S. Martin','Secrétariat','9114','il y a 12 min'],['K. Haddad','Gérant','9113','cette nuit (refusée)'],['L. Girard','Secrétariat','9118','hier'],['N. Diallo','Gérant','9120','il y a 2 h'],['T. Roux','Technicien','9114','il y a 40 min'],['M. Benali','Technicien','9113','ce matin'],['J. Petit','Technicien','9118','ce matin'],['A. Fontaine','Technicien','9119','hier'],['C. Morel','Comptabilité','Toutes','lundi']].map(u=>({n:u[0],r:u[1],ag:u[2],last:u[3],on:true}));
+const ROLES=['Direction','Gérant','Secrétariat','Comptabilité','Technicien'];
+const RIGHTS=[['Tableau de bord groupe','11000'],['Dossiers et devis','11110'],['Ordres de réparation','11101'],['Clients et CRM','11100'],['Coordonnées clients en clair','11000'],['Factures et avoirs','11110'],['Encaissements et caisse','11110'],['Stock et commandes','11101'],['Statistiques et marges','11010'],['Export comptable','10010'],['Paramètres et utilisateurs','10000']];
+/* état des modules */
+const X={cli:null,cq:'',ct:'tous',rev:{},tk:'jour',seg:'avis',tpl:null,fac:'fac',avFor:null,av:[],pm:'tous',bord:[],z:[],stk:'vit',per:90,cpt:0,closed:{},par:'ag',nt:'Note'};
+const agS=id=>id==='Toutes'?id:id+' · '+esc((agN(id).split(' · ')[1]||agN(id)));
+const stars=n=>'<span class="stars" aria-label="'+n+' sur 5">'+'★'.repeat(n)+'<i>'+'★'.repeat(5-n)+'</i></span>';
+const avg=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:0;
+const fr1=n=>n.toLocaleString('fr-FR',{maximumFractionDigits:1});
+const sum=(a,f)=>a.reduce((s,x)=>s+f(x),0);
+const barL=(rows,fmt)=>{const mx=Math.max(...rows.map(r=>r[1]),1);return `<div class="bars">${rows.map(r=>`<div class="bar"><span>${esc(r[0])}</span><div class="t"><i style="width:${r[1]/mx*100}%"></i></div><span class="mono" style="text-align:right">${fmt(r[1])}</span></div>`).join('')}</div>`};
+const segB=(key,opts,val)=>`<div class="seg">${opts.map(o=>`<button data-x="set" data-k="${key}" data-v="${o[0]}" class="${String(val)===String(o[0])?'on':''}">${o[1]}</button>`).join('')}</div>`;
+const due2=d=>{const u=due(d);return u?u.tot:0};
+const payer=d=>d.ins?d.ins+(d.fr>0?' + franchise client':''):d.client;
+
+/* --- Clients --- */
+V.clients=()=>{
+  const all=clients();
+  if(X.cli){const x=all.find(y=>y.c.id===X.cli)||[...CM.values()].filter(c=>c.id===X.cli).map(c=>({c,ds:D.filter(d=>d.client===c.n)}))[0];if(x)return cliCard(x);X.cli=null}
+  const q=X.cq.toLowerCase().replace(/-/g,'');
+  const rows=all.filter(x=>(X.ct==='tous'||(X.ct==='pro')===x.c.pro)&&(!q||(x.c.n+x.ds.map(d=>d.plate).join('')).toLowerCase().replace(/-/g,'').includes(q))).map(x=>({...x,last:Math.min(...x.ds.map(d=>d.da)),ca:sum(x.ds.filter(d=>d.inv),d=>d.ttc),du:sum(x.ds,due2)})).sort((a,b)=>a.last-b.last);
+  const pros=all.filter(x=>x.c.pro).length,rec=all.filter(x=>x.ds.length>1).length,opt=all.filter(x=>x.c.optSms).length;
+  return `<div class="head"><div><h1>${all.length} clients</h1><p>Particuliers et flottes professionnelles · fiche complète en un clic</p></div><a href="#nouveau"><button class="pri">Nouveau client et devis</button></a></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Clients</div><div class="v">${all.length}</div><div class="s">${all.length-pros} particuliers</div></div>
+  <div class="kpi"><div class="s">Flottes professionnelles</div><div class="v">${pros}</div><div class="s">contrats avec remise</div></div>
+  <div class="kpi"><div class="s">Clients revenus</div><div class="v">${rec}</div><div class="s">au moins 2 dossiers</div></div>
+  <div class="kpi"><div class="s">Accord SMS (RGPD)</div><div class="v">${Math.round(opt/Math.max(1,all.length)*100)} %</div><div class="s">${opt} clients joignables</div></div></div>
+  <div class="filters"><input data-xq="cq" type="search" placeholder="Nom, plaque…" value="${esc(X.cq)}" aria-label="Rechercher un client">${segB('ct',[['tous','Tous'],['part','Particuliers'],['pro','Professionnels']],X.ct)}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Client</th><th>Type</th><th>Agence</th><th class="num">Dossiers</th><th>Véhicules</th><th class="num">CA TTC</th><th>Dernière visite</th><th>Avis</th><th>SMS</th><th class="num">Reste dû</th></tr></thead><tbody>
+  ${rows.slice(0,150).map(x=>`<tr class="click" data-x="cli" data-id="${x.c.id}"><td><b>${esc(x.c.n)}</b> <span class="muted mono" style="font-size:12px">${x.c.id}</span></td><td>${x.c.pro?'<span class="chip mint">Flotte</span>':'Particulier'}</td><td>${x.c.ag}</td><td class="num">${x.ds.length}</td><td>${[...new Set(x.ds.map(d=>d.plate))].slice(0,2).map(plateH).join(' ')}</td><td class="num">${eur(x.ca)}</td><td>${x.last===0?'aujourd\'hui':'il y a '+x.last+' j'}</td><td>${(()=>{const n=x.ds.filter(d=>d.note).map(d=>d.note);return n.length?stars(Math.round(avg(n))):'<span class="muted">—</span>'})()}</td><td>${x.c.optSms?'Oui':'<span class="muted">Non</span>'}</td><td class="num" style="color:${x.du?'var(--bad)':'inherit'}">${x.du?eur2(x.du):'—'}</td></tr>`).join('')||'<tr><td colspan="10" class="muted">Aucun client</td></tr>'}
+  </tbody></table></div>`};
+function cliTl(x){const ev=[];
+  x.ds.forEach(d=>{const v=d.plate;ev.push({t:d.date.getTime()-36e5,k:'Devis',s:TYPES[d.t].n+' · '+d.mk+' '+d.md+' '+v+' · '+eur2(d.ttc)});
+    if(d.st!=='Devis')ev.push({t:d.date.getTime()-18e5,k:'SMS',s:'Confirmation de rendez-vous envoyée'});
+    if(['Posé','Facturé','Payé'].includes(d.st))ev.push({t:d.date.getTime()+3*36e5,k:'Pose',s:'Intervention de '+d.tech});
+    if(d.inv)ev.push({t:d.date.getTime()+5*36e5,k:'Facture',s:'Facture '+d.inv+' · '+(d.edi||'')});
+    if(d.payDa!=null)ev.push({t:ago(d.payDa).getTime()+6*36e5,k:'Règlement',s:d.mode+' · '+eur2(d.ttc)});
+    if(d.note)ev.push({t:d.date.getTime()+30*36e5,k:'Avis',s:d.note+'/5 · « '+d.com+' »'});
+    if(d.relance)ev.push({t:d.relance.getTime(),k:'Relance',s:'Relance impayé '+d.inv});});
+  x.c.tl.forEach(n=>ev.push(n));return ev.sort((a,b)=>b.t-a.t)}
+function cliCard(x){const c=x.c;const sh=X.rev[c.id];const mask=s=>s.replace(/\d(?=.*\d{2})/g,'•');
+  const ca=sum(x.ds.filter(d=>d.inv),d=>d.ttc),du=sum(x.ds,due2),notes=x.ds.filter(d=>d.note).map(d=>d.note);const fl=FLEET[c.n];
+  const veh=[...new Map(x.ds.map(d=>[d.plate,d])).values()];
+  return `<div><button data-x="cli-back">‹ Tous les clients</button></div>
+  <div class="head"><div><span class="muted" style="font-size:13px">Fiche client ${c.id} · agence ${c.ag} · client depuis ${MO[c.since.getMonth()]} ${c.since.getFullYear()}</span><h1 style="margin-top:6px">${esc(c.n)}</h1><div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${c.pro?'<span class="chip mint">Flotte professionnelle</span>':'<span class="chip">Particulier</span>'}${x.ds.length>1?'<span class="chip ok">Client fidèle</span>':''}${du?'<span class="chip bad">Reste dû</span>':''}</div></div>
+  <div class="actions"><button data-x="cli-call" data-id="${c.id}">Appeler</button><button data-x="cli-dev" data-id="${c.id}" class="pri">Nouveau devis</button></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Chiffre d'affaires TTC</div><div class="v">${eur(ca)}</div><div class="s">${x.ds.filter(d=>d.inv).length} factures</div></div><div class="kpi"><div class="s">Dossiers</div><div class="v">${x.ds.length}</div><div class="s">${veh.length} véhicule${veh.length>1?'s':''}</div></div><div class="kpi"><div class="s">Reste dû</div><div class="v" style="color:${du?'var(--bad)':'inherit'}">${du?eur2(du):'0 €'}</div><div class="s">part client et assureur</div></div><div class="kpi"><div class="s">Satisfaction</div><div class="v">${notes.length?fr1(avg(notes))+'/5':'—'}</div><div class="s">${notes.length} avis</div></div></div>
+  <div class="grid2"><div class="card"><h2>Historique des échanges</h2>
+    <div class="row" style="margin-bottom:12px"><div><label for="xnt">Type</label><select id="xnt" data-xf="nt">${['Note','Appel','SMS','E-mail','Visite'].map(t=>`<option ${X.nt===t?'selected':''}>${t}</option>`).join('')}</select></div><div><label for="xnx">Contenu</label><input id="xnx" placeholder="Ex. : rappelé, attend l'accord de son assureur"></div></div>
+    <div class="actions" style="margin-bottom:8px"><button data-x="cli-note" data-id="${c.id}">Ajouter à l'historique</button></div>
+    <div class="tl">${cliTl(x).slice(0,30).map(e=>`<div><span class="muted mono" style="font-size:12.5px">${fd(new Date(e.t))}</span><span><b>${esc(e.k)}</b> · ${esc(e.s)}${e.u?` <span class="muted">(${esc(e.u)})</span>`:''}</span></div>`).join('')}</div></div>
+  <div style="display:flex;flex-direction:column;gap:24px"><div class="card"><h2>Coordonnées</h2><dl class="dl"><dt>Téléphone</dt><dd class="mono">${sh?esc(c.phone):esc(mask(c.phone))}</dd><dt>E-mail</dt><dd>${sh?esc(c.email):'••••••@exemple.fr'}</dd><dt>Origine</dt><dd>${esc(x.ds[x.ds.length-1].src)}${x.ds[x.ds.length-1].ap?' · '+esc(AP.find(a=>a.id===x.ds[x.ds.length-1].ap).n):''}</dd><dt>Assureur</dt><dd>${esc(x.ds[0].ins||'Sans assurance')}</dd></dl>
+    ${sh?'':`<div class="actions" style="margin-top:12px"><button data-x="cli-rev" data-id="${c.id}">Afficher les coordonnées (action tracée)</button></div>`}
+    <h3 style="margin:18px 0 8px">Consentements RGPD</h3><label class="ck"><input type="checkbox" data-xc="optSms" data-id="${c.id}" ${c.optSms?'checked':''}> Accepte les SMS d'information</label><label class="ck"><input type="checkbox" data-xc="optMail" data-id="${c.id}" ${c.optMail?'checked':''}> Accepte les e-mails commerciaux</label>
+    <div class="actions" style="margin-top:12px"><button data-x="cli-exp" data-id="${c.id}">Exporter ses données</button><button data-x="cli-del" data-id="${c.id}">Demande d'effacement</button></div></div>
+    ${fl?`<div class="card"><h2>Contrat flotte</h2><dl class="dl"><dt>Remise négociée</dt><dd>${fl.rem} % sur la main-d'œuvre</dd><dt>Paiement</dt><dd>${fl.delai}</dd><dt>Contact</dt><dd>${fl.ct}</dd><dt>Facturation</dt><dd>Relevé mensuel unique, Factur-X</dd></dl></div>`:''}
+    <div class="card"><h2>Véhicules</h2><div class="bars">${veh.map(d=>`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between">${plateH(d.plate)}<span style="flex:1">${esc(d.mk+' '+d.md)}</span><span class="muted" style="font-size:13px">${fd(d.date)}</span></div>`).join('')}</div></div></div></div>
+  <div class="card"><h2>Dossiers</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Plaque</th><th>Prestation</th><th>Assureur</th><th>Statut</th><th class="num">TTC</th></tr></thead><tbody>${x.ds.map(d=>`<tr class="click" data-open="${d.id}"><td class="mono">${fd(d.date)}</td><td>${plateH(d.plate)}</td><td>${TYPES[d.t].n}</td><td>${esc(d.ins||'Sans assurance')}</td><td>${stChip(d.st)}</td><td class="num">${eur2(d.ttc)}</td></tr>`).join('')}</tbody></table></div></div>`}
+
+/* --- Apporteurs et prospects --- */
+V.apporteurs=()=>{const ds=Ds().filter(d=>d.ap);
+  const rows=AP.filter(a=>cur==='all'||a.ag===cur).map(a=>{const l=ds.filter(d=>d.ap===a.id);return {a,n:l.length,ca:sum(l.filter(d=>d.inv),d=>d.ht),rt:l.filter(d=>d.inv).length*a.rt,last:l.length?Math.min(...l.map(d=>d.da)):null}}).sort((x,y)=>y.ca-x.ca);
+  const prs=PR.filter(p=>cur==='all'||p.ag===cur);
+  return `<div class="head"><div><h1>${eur(sum(rows,r=>r.ca))} HT apportés par ${rows.length} partenaires</h1><p>Garages, carrossiers, concessions, loueurs et courtiers qui vous envoient des clients</p></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Dossiers apportés</div><div class="v">${sum(rows,r=>r.n)}</div><div class="s">sur 6 mois</div></div><div class="kpi"><div class="s">Part du chiffre d'affaires</div><div class="v">${Math.round(sum(rows,r=>r.ca)/Math.max(1,sum(Ds().filter(d=>d.inv),d=>d.ht))*100)} %</div><div class="s">HT facturé</div></div><div class="kpi"><div class="s">Rétrocessions à verser</div><div class="v">${eur(sum(rows,r=>r.rt))}</div><div class="s">selon les accords</div></div><div class="kpi"><div class="s">Prospects en cours</div><div class="v">${prs.filter(p=>p.stg<4).length}</div><div class="s">${sum(prs.filter(p=>p.stg<4),p=>p.pot)} véhicules/an potentiels</div></div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Partenaire</th><th>Type</th><th>Agence</th><th>Contact</th><th class="num">Dossiers</th><th class="num">CA HT</th><th class="num">Rétrocession</th><th>Dernier dossier</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><b>${esc(r.a.n)}</b></td><td>${r.a.t}</td><td>${r.a.ag}</td><td>${esc(r.a.c)}</td><td class="num">${r.n}</td><td class="num">${eur(r.ca)}</td><td class="num">${r.a.rt?eur(r.rt)+' <span class="muted">('+r.a.rt+' €/dossier)</span>':'—'}</td><td>${r.last==null?'—':r.last===0?'aujourd\'hui':'il y a '+r.last+' j'}</td><td><button data-x="ap-visit" data-id="${r.a.id}">Visite faite</button></td></tr>`).join('')}</tbody></table></div>
+  <div class="head"><div><h2>Prospection</h2><p>Faites avancer chaque prospect d'une étape avec la flèche</p></div><div class="actions"><input id="xpn" placeholder="Nom du prospect" style="width:220px"><button data-x="pr-add">Ajouter</button></div></div>
+  <div class="scroll"><div class="kan">${STG.map((s,i)=>`<div class="col"><h3>${s} <span class="muted" style="font-family:Inter;font-weight:500;font-size:13px">${prs.filter(p=>p.stg===i).length}</span></h3>${prs.filter(p=>p.stg===i).map(p=>`<div class="kc"><b>${esc(p.n)}</b><span class="muted" style="font-size:12.5px">${p.t} · ${p.ag} · ${p.pot} véh./an</span>${i<4?`<button data-x="pr-next" data-id="${PR.indexOf(p)}" aria-label="Étape suivante">${STG[i+1]} ›</button>`:'<span class="chip ok">Partenaire</span>'}</div>`).join('')}</div>`).join('')}</div></div>`};
+
+/* --- Assureurs --- */
+const CANAL=i=>['Ornikar','Direct Assurance'].includes(i)?'Portail web':'DARVA';
+V.assureurs=()=>{const ds=Ds().filter(d=>d.ins);
+  const rows=INS.map(i=>{const l=ds.filter(d=>d.ins===i);const pd=l.filter(d=>d.payDa!=null);return {i,n:l.length,ca:sum(l.filter(d=>d.inv),d=>d.ttc-d.fr),en:sum(l,d=>{const u=due(d);return u?u.ins:0}),dl:Math.round(avg(pd.map(d=>d.da-d.payDa))),rej:l.filter(d=>d.edi==='Rejetée').length}}).filter(r=>r.n).sort((a,b)=>b.ca-a.ca);
+  const rej=ds.filter(d=>d.edi==='Rejetée');
+  return `<div class="head"><div><h1>${eur(sum(rows,r=>r.en))} attendus de ${rows.length} assureurs</h1><p>Encours, délais de paiement et factures rejetées, assureur par assureur</p></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Part assurance du CA</div><div class="v">${Math.round(sum(rows,r=>r.ca)/Math.max(1,sum(Ds().filter(d=>d.inv),d=>d.ttc))*100)} %</div><div class="s">TTC facturé</div></div><div class="kpi"><div class="s">Encours assureurs</div><div class="v">${k(sum(rows,r=>r.en))}</div><div class="s">factures transmises</div></div><div class="kpi"><div class="s">Délai moyen de paiement</div><div class="v">${Math.round(avg(rows.map(r=>r.dl)))} j</div><div class="s">de la facture au virement</div></div><div class="kpi"><div class="s">Factures rejetées</div><div class="v" style="color:${rej.length?'var(--bad)':'inherit'}">${rej.length}</div><div class="s">à corriger et renvoyer</div></div></div>
+  ${rej.length?`<div class="card"><h2>Factures rejetées</h2><div class="scroll"><table class="stack"><thead><tr><th>Facture</th><th>Assureur</th><th>Plaque</th><th>Motif du rejet</th><th class="num">Part assureur</th><th></th></tr></thead><tbody>${rej.map(d=>`<tr><td class="mono"><a href="#" data-open="${d.id}" style="color:inherit">${d.inv}</a></td><td>${esc(d.ins)}</td><td>${plateH(d.plate)}</td><td>${esc(d.rej)}</td><td class="num">${eur2(d.ttc-d.fr)}</td><td><button class="pri" data-x="rej-fix" data-id="${d.id}">Corriger et renvoyer</button></td></tr>`).join('')}</tbody></table></div></div>`:''}
+  <div class="scroll"><table class="stack"><thead><tr><th>Assureur</th><th>Canal</th><th class="num">Dossiers</th><th class="num">Facturé (part assureur)</th><th class="num">Encours</th><th class="num">Délai moyen</th><th class="num">Rejets</th><th>Convention réseau</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td><b>${esc(r.i)}</b></td><td>${CANAL(r.i)}</td><td class="num">${r.n}</td><td class="num">${eur(r.ca)}</td><td class="num">${eur(r.en)}</td><td class="num" style="color:${r.dl>40?'var(--warn)':'inherit'}">${r.dl} j</td><td class="num">${r.rej||'—'}</td><td><span class="chip ok">Barème réseau</span></td></tr>`).join('')}</tbody></table></div>`};
+
+/* --- Tâches --- */
+V.taches=()=>{const l=TK.filter(t=>cur==='all'||t.ag===cur);
+  const g={retard:l.filter(t=>!t.done&&t.due<0),jour:l.filter(t=>!t.done&&t.due===0),avenir:l.filter(t=>!t.done&&t.due>0),fait:l.filter(t=>t.done)};
+  const rows=g[X.tk];
+  return `<div class="head"><div><h1>${g.retard.length+g.jour.length} tâches pour aujourd'hui</h1><p>Créées automatiquement (devis à relancer, impayés, avis négatifs, poses à confirmer) ou à la main</p></div></div>
+  <div class="card"><div class="row3"><div><label for="xtt">Nouvelle tâche</label><input id="xtt" placeholder="Ex. : rappeler la Macif pour le dossier…"></div><div><label for="xtw">Pour</label><select id="xtw">${['Accueil','Gérant','Comptabilité','Technicien'].map(r=>`<option>${r}</option>`).join('')}</select></div><div><label for="xtd">Échéance</label><select id="xtd"><option value="0">Aujourd'hui</option><option value="1">Demain</option><option value="7">Dans une semaine</option></select></div><button class="pri" data-x="tk-add" style="align-self:end">Ajouter</button></div></div>
+  <div class="filters">${segB('tk',[['retard','En retard ('+g.retard.length+')'],['jour','Aujourd\'hui ('+g.jour.length+')'],['avenir','À venir ('+g.avenir.length+')'],['fait','Terminées ('+g.fait.length+')']],X.tk)}</div>
+  <div class="tasks">${rows.map(t=>`<div class="task ${t.done?'done':''}"><input type="checkbox" data-xt="${t.k}" ${t.done?'checked':''} aria-label="Terminer la tâche"><div><b>${esc(t.t)}</b><span class="muted" style="font-size:13px">${t.kind} · ${esc(t.who)} · agence ${t.ag} · ${t.due<0?'<span style="color:var(--bad)">en retard</span>':t.due===0?'aujourd\'hui':'dans '+t.due+' j'}</span></div>${t.id?`<button data-open="${t.id}">Ouvrir le dossier</button>`:''}</div>`).join('')||'<p class="muted">Rien ici.</p>'}</div>`};
+
+/* --- Campagnes --- */
+V.campagnes=()=>{const all=clients();const s=SEG.find(x=>x.id===X.seg);const tgt=all.filter(s.f);const ok=tgt.filter(x=>x.c.optSms);const tpl=X.tpl??TPL[s.id];
+  const ex=tpl.replace('{prenom}',(ok[0]?ok[0].c.n.split(' ')[0]:'Camille')).replace('{agence}',cur==='all'?'Corbeil':agN(cur).split(' · ')[1]||agN(cur)).replace('{lien}','bsf.li/a7K2');
+  return `<div class="head"><div><h1>Campagnes SMS et e-mail</h1><p>Ciblez un segment, seuls les clients qui ont donné leur accord reçoivent le message</p></div></div>
+  <div class="grid2"><div class="card"><h2>Nouvelle campagne</h2>
+    <label>Segment</label><div class="segs">${SEG.map(x=>`<button data-x="set" data-k="seg" data-v="${x.id}" class="${X.seg===x.id?'on':''}">${esc(x.n)}<span>${all.filter(x.f).filter(y=>y.c.optSms).length} clients joignables</span></button>`).join('')}</div>
+    <label for="xtpl" style="margin-top:14px">Message</label><textarea id="xtpl" data-xf="tpl" rows="4">${esc(tpl)}</textarea>
+    <p class="muted" style="font-size:13px;margin:6px 0 12px">${tpl.length} caractères · ${Math.ceil(tpl.length/160)} SMS par envoi · variables {prenom}, {agence}, {lien}</p>
+    <button class="pri" data-x="cp-send" ${ok.length?'':'disabled'} style="width:100%;min-height:48px">Envoyer à ${ok.length} clients</button>
+    <p class="muted" style="font-size:13px;margin:8px 0 0">${tgt.length-ok.length} clients du segment sont exclus faute d'accord.</p></div>
+  <div class="card"><h2>Aperçu</h2><div class="phone"><div class="bub">${esc(ex)}</div></div></div></div>
+  <div class="card"><h2>Campagnes envoyées</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Campagne</th><th>Segment</th><th class="num">Envoyés</th><th class="num">Clics</th><th class="num">RDV pris</th></tr></thead><tbody>${CP.map(c=>`<tr><td class="mono">${fd(c.d)}</td><td><b>${esc(c.n)}</b></td><td>${esc(c.seg)}</td><td class="num">${c.sent}</td><td class="num">${fr1(c.clic)} %</td><td class="num">${c.rdv}</td></tr>`).join('')}</tbody></table></div></div>`};
+
+/* --- Satisfaction --- */
+V.avis=()=>{const l=Ds().filter(d=>d.note);const done=Ds().filter(d=>['Posé','Facturé','Payé'].includes(d.st));
+  const byAg=AG.filter(a=>cur==='all'||a.id===cur).map(a=>[a.id+' · '+(a.n.split(' · ')[1]||a.n),avg(l.filter(d=>d.ag===a.id).map(d=>d.note))]);
+  const byT=TECHS.map(t=>{const x=l.filter(d=>d.tech===t);return {t,n:done.filter(d=>d.tech===t).length,a:avg(x.map(d=>d.note)),c:x.length}});
+  return `<div class="head"><div><h1>${fr1(avg(l.map(d=>d.note)))}/5 de satisfaction client</h1><p>Un SMS d'avis part automatiquement 2 heures après chaque pose</p></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Note moyenne</div><div class="v">${fr1(avg(l.map(d=>d.note)))}/5</div><div class="s">${l.length} avis</div></div><div class="kpi"><div class="s">Taux de réponse</div><div class="v">${Math.round(l.length/Math.max(1,done.length)*100)} %</div><div class="s">des clients posés</div></div><div class="kpi"><div class="s">Clients ravis (5/5)</div><div class="v">${Math.round(l.filter(d=>d.note===5).length/Math.max(1,l.length)*100)} %</div><div class="s">invités à noter sur Google</div></div><div class="kpi"><div class="s">Avis à traiter</div><div class="v" style="color:var(--warn)">${l.filter(d=>d.note<=3).length}</div><div class="s">note de 3 ou moins</div></div></div>
+  <div class="grid2"><div class="card"><h2>Répartition des notes</h2>${barL([5,4,3,2,1].map(n=>[n+' étoile'+(n>1?'s':''),l.filter(d=>d.note===n).length]),v=>v)}</div><div class="card"><h2>Par agence</h2>${barL(byAg.filter(r=>r[1]),v=>fr1(v)+'/5')}</div></div>
+  <div class="card"><h2>Par technicien</h2><div class="scroll"><table class="stack"><thead><tr><th>Technicien</th><th class="num">Interventions</th><th class="num">Avis</th><th>Note moyenne</th></tr></thead><tbody>${byT.map(r=>`<tr><td><b>${r.t}</b></td><td class="num">${r.n}</td><td class="num">${r.c}</td><td>${stars(Math.round(r.a))} ${fr1(r.a)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>Derniers avis</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Client</th><th>Agence</th><th>Technicien</th><th>Note</th><th>Commentaire</th><th></th></tr></thead><tbody>${l.slice(0,40).map(d=>`<tr><td class="mono">${fd(d.date)}</td><td>${esc(d.client)}</td><td>${d.ag}</td><td>${d.tech}</td><td>${stars(d.note)}</td><td>${esc(d.com)}</td><td>${d.note<=3?`<button data-x="av-call" data-id="${d.id}">Créer un rappel</button>`:''}</td></tr>`).join('')}</tbody></table></div></div>`};
+
+/* --- Factures et avoirs --- */
+V.factures=()=>{const inv=Ds().filter(d=>d.inv);const m0=today.getMonth();const mo=inv.filter(d=>d.date.getMonth()===m0&&d.date.getFullYear()===today.getFullYear());const av=X.av.filter(a=>cur==='all'||a.ag===cur);const rej=inv.filter(d=>d.edi==='Rejetée');
+  const f=X.avFor&&D.find(d=>d.id===X.avFor);
+  const rows=X.fac==='rej'?rej:inv;
+  return `<div class="head"><div><h1>Factures et avoirs</h1><p>Numérotation continue par agence · une facture émise ne se modifie pas, elle se corrige par un avoir (règle anti-fraude TVA)</p></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Factures du mois</div><div class="v">${mo.length}</div><div class="s">${eur(sum(mo,d=>d.ttc))} TTC</div></div><div class="kpi"><div class="s">TVA collectée du mois</div><div class="v">${eur(sum(mo,d=>d.ttc-d.ht))}</div><div class="s">20 %</div></div><div class="kpi"><div class="s">Avoirs émis</div><div class="v">${av.length}</div><div class="s">${eur2(sum(av,a=>a.mt))}</div></div><div class="kpi"><div class="s">Rejetées par la plateforme</div><div class="v" style="color:${rej.length?'var(--bad)':'inherit'}">${rej.length}</div><div class="s">à corriger</div></div></div>
+  ${f?`<div class="card avf"><h2>Avoir sur la facture ${f.inv}</h2><p class="muted" style="margin:0 0 12px">${esc(f.client)} · ${plateH(f.plate)} · facture de ${eur2(f.ttc)} TTC</p><div class="row3"><div><label for="xam">Motif</label><select id="xam">${['Erreur de tarif','Geste commercial','Annulation de la prestation','Franchise mal calculée','Doublon'].map(m=>`<option>${m}</option>`).join('')}</select></div><div><label for="xav">Montant TTC</label><input id="xav" type="number" min="1" max="${f.ttc}" step="0.01" value="${f.ttc}"></div><div class="actions" style="align-self:end"><button class="pri" data-x="av-ok" data-id="${f.id}">Émettre l'avoir</button><button data-x="av-no">Annuler</button></div></div></div>`:''}
+  <div class="filters">${segB('fac',[['fac','Factures ('+inv.length+')'],['av','Avoirs ('+av.length+')'],['rej','Rejetées ('+rej.length+')']],X.fac)}</div>
+  ${X.fac==='av'?`<div class="scroll"><table class="stack"><thead><tr><th>Avoir</th><th>Date</th><th>Sur facture</th><th>Client</th><th>Motif</th><th class="num">Montant TTC</th></tr></thead><tbody>${av.map(a=>`<tr><td class="mono">${a.n}</td><td class="mono">${fd(a.d)}</td><td class="mono"><a href="#" data-open="${a.id}" style="color:inherit">${a.inv}</a></td><td>${esc(a.cl)}</td><td>${esc(a.m)}</td><td class="num">− ${eur2(a.mt)}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Aucun avoir. Utilisez le bouton « Avoir » d\'une facture.</td></tr>'}</tbody></table></div>`:
+  `<div class="scroll"><table class="stack"><thead><tr><th>Facture</th><th>Date</th><th>Client</th><th>Payeur</th><th class="num">HT</th><th class="num">TVA</th><th class="num">TTC</th><th>Transmission</th><th>Statut</th><th></th></tr></thead><tbody>${rows.slice(0,150).map(d=>`<tr><td class="mono"><a href="#" data-open="${d.id}" style="color:inherit">${d.inv}</a></td><td class="mono">${fd(d.date)}</td><td>${esc(d.client)}</td><td>${esc(payer(d))}</td><td class="num">${eur2(d.ht)}</td><td class="num">${eur2(d.ttc-d.ht)}</td><td class="num">${eur2(d.ttc)}${d.av?`<div class="muted" style="font-size:12px">avoir − ${eur2(d.av)}</div>`:''}</td><td><span class="chip ${d.edi==='Rejetée'?'bad':d.edi==='Encaissée'?'ok':''}">${esc(d.edi)}</span></td><td>${stChip(d.st)}</td><td><button data-x="av-ask" data-id="${d.id}">Avoir</button></td></tr>`).join('')}</tbody></table></div>`}`};
+
+/* --- Encaissements --- */
+V.caisse=()=>{const p=Ds().filter(d=>d.payDa!=null).sort((a,b)=>a.payDa-b.payDa);const r30=p.filter(d=>d.payDa<=30);const ch=p.filter(d=>d.mode==='Chèque'&&!d.remis);const esp=p.filter(d=>d.mode==='Espèces'&&d.payDa===0);
+  const rows=p.filter(d=>X.pm==='tous'||d.mode===X.pm);const modes=['CB','Chèque','Virement','Espèces','Virement assureur'];
+  return `<div class="head"><div><h1>${eur(sum(r30,d=>d.ttc))} encaissés sur 30 jours</h1><p>Règlements clients et virements assureurs, remises en banque et clôture de caisse</p></div><button class="pri" data-x="z">Clôturer la caisse du jour</button></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Encaissé 30 jours</div><div class="v">${k(sum(r30,d=>d.ttc))}</div><div class="s">${r30.length} règlements</div></div>${['CB','Virement assureur'].map(m=>`<div class="kpi"><div class="s">${m}</div><div class="v">${k(sum(r30.filter(d=>d.mode===m),d=>d.ttc))}</div><div class="s">${r30.filter(d=>d.mode===m).length} règlements</div></div>`).join('')}<div class="kpi"><div class="s">Chèques à remettre</div><div class="v" style="color:${ch.length?'var(--warn)':'inherit'}">${ch.length}</div><div class="s">${eur2(sum(ch,d=>d.ttc))}</div></div></div>
+  <div class="grid2"><div class="card"><h2>Remise de chèques en banque</h2>${ch.length?`<table class="lines"><tbody>${ch.map(d=>`<tr><td>${esc(d.client)} · ${d.inv}</td><td class="num">${eur2(d.ttc)}</td></tr>`).join('')}<tr class="tot"><td>${ch.length} chèques</td><td class="num">${eur2(sum(ch,d=>d.ttc))}</td></tr></tbody></table><div class="actions" style="margin-top:12px"><button class="pri" data-x="bord">Éditer le bordereau de remise</button></div>`:'<p class="muted" style="margin:0">Aucun chèque en attente.</p>'}${X.bord.map(b=>`<p class="muted" style="font-size:13px;margin:10px 0 0">Bordereau ${b.n} · ${fd(b.d)} · ${b.nb} chèques · ${eur2(b.mt)}</p>`).join('')}</div>
+  <div class="card"><h2>Clôtures de caisse</h2>${X.z.length?X.z.map(z=>`<div class="zt"><b>Clôture n° ${z.n}</b> · ${ft(z.d)}<br><span class="muted">${z.nb} règlements · ${eur2(z.mt)} · empreinte ${z.h} · non modifiable</span></div>`).join(''):'<p class="muted" style="margin:0">Pas encore de clôture aujourd\'hui. La clôture fige les règlements du jour et calcule une empreinte infalsifiable.</p>'}</div></div>
+  <div class="filters">${segB('pm',[['tous','Tous'],...modes.map(m=>[m,m])],X.pm)}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Facture</th><th>Payeur</th><th>Mode</th><th>Agence</th><th class="num">Montant</th><th>Banque</th></tr></thead><tbody>${rows.slice(0,150).map(d=>`<tr class="click" data-open="${d.id}"><td class="mono">${fd(ago(d.payDa))}</td><td class="mono">${d.inv}</td><td>${esc(d.ins?d.ins:d.client)}</td><td>${d.mode}</td><td>${d.ag}</td><td class="num">${eur2(d.ttc)}</td><td>${d.remis?'<span class="chip ok">Remis</span>':'<span class="chip warn">En caisse</span>'}</td></tr>`).join('')}</tbody></table></div>`};
+
+/* --- Stock et commandes --- */
+V.stock=()=>{const sk=SK.filter(s=>cur==='all'||s.ag===cur),sc=SC.filter(s=>cur==='all'||s.ag===cur),cm=CMD.filter(c=>cur==='all'||c.ag===cur);const low=sc.filter(s=>s.q<s.min&&!s.cmd);const exp=sc.filter(s=>s.exp!=null&&s.exp<30);
+  return `<div class="head"><div><h1>${eur(sum(sk,s=>s.q*s.pu))} de vitrage en stock</h1><p>Stock par agence, consommables avec péremption, commandes fournisseurs</p></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Vitrages en stock</div><div class="v">${sum(sk,s=>s.q)}</div><div class="s">${sk.length} références</div></div><div class="kpi"><div class="s">Stock dormant</div><div class="v">${sk.filter(s=>s.age>90).length}</div><div class="s">références de plus de 90 jours</div></div><div class="kpi"><div class="s">Sous le seuil</div><div class="v" style="color:${low.length?'var(--bad)':'inherit'}">${low.length}</div><div class="s">consommables à commander</div></div><div class="kpi"><div class="s">Colle bientôt périmée</div><div class="v" style="color:${exp.length?'var(--warn)':'inherit'}">${exp.length}</div><div class="s">moins de 30 jours</div></div></div>
+  <div class="filters">${segB('stk',[['vit','Vitrages'],['con','Consommables'],['cmd','Commandes ('+cm.filter(c=>c.st!=='Reçue').length+' en cours)']],X.stk)}</div>
+  ${X.stk==='vit'?`<div class="scroll"><table class="stack"><thead><tr><th>Référence</th><th>Désignation</th><th>Agence</th><th>Emplacement</th><th class="num">Qté</th><th class="num">Prix d'achat</th><th class="num">Valeur</th><th>Ancienneté</th></tr></thead><tbody>${sk.map(s=>`<tr><td class="mono">${s.ref}</td><td>${esc(s.lib)}</td><td>${s.ag}</td><td>${s.loc}</td><td class="num">${s.q}</td><td class="num">${eur2(s.pu)}</td><td class="num">${eur2(s.q*s.pu)}</td><td>${s.age>90?`<span class="chip warn">${s.age} j</span>`:s.age+' j'}</td></tr>`).join('')}</tbody></table></div>`:
+  X.stk==='con'?`<div class="scroll"><table class="stack"><thead><tr><th>Produit</th><th>Agence</th><th class="num">Stock</th><th class="num">Seuil</th><th>Lot</th><th>Péremption</th><th></th></tr></thead><tbody>${sc.map(s=>`<tr><td><b>${esc(s.lib)}</b></td><td>${s.ag}</td><td class="num" style="color:${s.q<s.min?'var(--bad)':'inherit'}">${s.q} ${s.u}${s.q>1?'s':''}</td><td class="num">${s.min}</td><td class="mono">${s.lot||'—'}</td><td>${s.exp==null?'—':s.exp<0?'<span class="chip bad">Périmée</span>':s.exp<30?`<span class="chip warn">dans ${s.exp} j</span>`:'dans '+s.exp+' j'}</td><td>${s.q<s.min?(s.cmd?'<span class="chip">Commandé</span>':`<button data-x="cmd-add" data-id="${SC.indexOf(s)}">Commander</button>`):''}</td></tr>`).join('')}</tbody></table></div>`:
+  `<div class="scroll"><table class="stack"><thead><tr><th>Commande</th><th>Date</th><th>Fournisseur</th><th>Agence</th><th class="num">Lignes</th><th class="num">Montant HT</th><th>Statut</th><th></th></tr></thead><tbody>${cm.map(c=>`<tr><td class="mono">${c.n}</td><td class="mono">${fd(ago(c.da))}</td><td>${c.sup}</td><td>${c.ag}</td><td class="num">${c.lines}</td><td class="num">${eur2(c.mt)}</td><td><span class="chip ${c.st==='Reçue'?'ok':c.st==='Expédiée'?'mint':'warn'}">${c.st}</span></td><td>${c.st!=='Reçue'?`<button data-x="cmd-rec" data-id="${c.n}">Réceptionner</button>`:''}</td></tr>`).join('')}</tbody></table></div>`}`};
+
+/* --- Statistiques --- */
+V.stats=()=>{const P=X.per;const l=Ds().filter(d=>d.da<=P);const inv=l.filter(d=>d.inv);const ca=sum(inv,d=>d.ht);
+  const grp=(f,arr=inv)=>Object.entries(arr.reduce((m,d)=>{const key=f(d);m[key]=(m[key]||0)+d.ht;return m},{})).sort((a,b)=>b[1]-a[1]);
+  const posed=l.filter(d=>['Posé','Facturé','Payé'].includes(d.st));const pb=posed.filter(d=>d.t==='pb');
+  const mg=inv.filter(d=>d.sup);const marge=sum(mg,d=>d.ht-(d.achat&&!d.achat.miss?d.achat.cost:d.cost));
+  const mod=Object.entries(posed.reduce((m,d)=>{const key=d.mk+' '+d.md;m[key]=(m[key]||0)+1;return m},{})).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  return `<div class="head"><div><h1>${eur(ca)} HT sur ${P} jours</h1><p>Toutes les analyses se recalculent selon l'agence et la période choisies</p></div><div class="actions">${segB('per',[[30,'30 j'],[90,'3 mois'],[175,'6 mois']],P)}<button data-x="xls">Exporter vers Excel</button></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Panier moyen HT</div><div class="v">${eur(ca/Math.max(1,inv.length))}</div><div class="s">${inv.length} factures</div></div><div class="kpi"><div class="s">Marge brute vitrage</div><div class="v">${Math.round(marge/Math.max(1,sum(mg,d=>d.ht))*100)} %</div><div class="s">${eur(marge)}</div></div><div class="kpi"><div class="s">Taux de transformation</div><div class="v">${(()=>{const ok=l.filter(d=>d.st!=='Devis').length,lost=Math.round(l.length*.27);return Math.round(ok/Math.max(1,l.length+lost)*100)})()} %</div><div class="s">${Math.round(l.length*.27)} devis perdus sur la période</div></div><div class="kpi"><div class="s">Pare-brise avec calibrage</div><div class="v">${Math.round(pb.filter(d=>d.adas).length/Math.max(1,pb.length)*100)} %</div><div class="s">${pb.filter(d=>d.adas).length} calibrages ADAS</div></div></div>
+  <div class="grid2"><div class="card"><h2>CA HT par prestation</h2>${barL(grp(d=>TYPES[d.t].n+(d.adas?' + ADAS':'')),k)}</div><div class="card"><h2>CA HT par origine du client</h2>${barL(grp(d=>d.src),k)}</div></div>
+  <div class="grid2"><div class="card"><h2>CA HT par assureur</h2>${barL(grp(d=>d.ins||'Sans assurance').slice(0,8),k)}</div><div class="card"><h2>Modèles les plus traités</h2>${barL(mod,v=>v+' véh.')}</div></div>
+  <div class="card"><h2>Par technicien</h2><div class="scroll"><table class="stack"><thead><tr><th>Technicien</th><th class="num">Poses</th><th class="num">dont calibrages</th><th class="num">CA HT</th><th class="num">Note client</th></tr></thead><tbody>${TECHS.map(t=>{const x=posed.filter(d=>d.tech===t);return `<tr><td><b>${t}</b></td><td class="num">${x.length}</td><td class="num">${x.filter(d=>d.adas).length}</td><td class="num">${eur(sum(x.filter(d=>d.inv),d=>d.ht))}</td><td class="num">${fr1(avg(x.filter(d=>d.note).map(d=>d.note)))}/5</td></tr>`}).join('')}</tbody></table></div></div>
+  <div class="card"><h2>Marge par dossier (20 plus faibles)</h2><div class="scroll"><table class="stack"><thead><tr><th>Dossier</th><th>Plaque</th><th>Véhicule</th><th class="num">HT</th><th class="num">Achat</th><th class="num">Marge</th></tr></thead><tbody>${mg.map(d=>({d,c:d.achat&&!d.achat.miss?d.achat.cost:d.cost})).sort((a,b)=>(a.d.ht-a.c)/a.d.ht-(b.d.ht-b.c)/b.d.ht).slice(0,20).map(({d,c})=>`<tr class="click" data-open="${d.id}"><td class="mono">${d.id}</td><td>${plateH(d.plate)}</td><td>${esc(d.mk+' '+d.md)}</td><td class="num">${eur2(d.ht)}</td><td class="num">${eur2(c)}</td><td class="num">${Math.round((d.ht-c)/d.ht*100)} %</td></tr>`).join('')}</tbody></table></div></div>`};
+
+/* --- Tarifs --- */
+V.tarifs=()=>{const v=X.tq&&lookup(X.tq);
+  return `<div class="head"><div><h1>Catalogue et tarifs</h1><p>Prestations de l'agence, barèmes assureurs diffusés par la tête de réseau, conditions fournisseurs</p></div></div>
+  <div class="grid2"><div class="card"><h2>Prestations de l'agence</h2><table class="lines"><tbody>${[['Main-d\'œuvre de pose',65],['Kit de collage et joint',25],['Calibrage caméra ADAS statique',160],['Calibrage dynamique (sur route)',120],['Réparation d\'impact',79],['Intervention à domicile',0],['Majoration samedi',30],['Véhicule de courtoisie (au-delà de 150 km/jour)',.25]].map(p=>`<tr><td>${p[0]}</td><td class="num">${p[1]?eur2(p[1])+(p[1]<1?' /km':' HT'):'Offert'}</td></tr>`).join('')}</tbody></table><p class="muted" style="font-size:13px;margin:10px 0 0">Modifiable par le gérant · chaque modification est tracée.</p></div>
+  <div class="card"><h2>Recherche de vitrage</h2><label for="xtq">Immatriculation</label><div style="display:flex;gap:8px"><input id="xtq" value="${esc(X.tq||'')}" placeholder="AB-123-CD" style="text-transform:uppercase"><button class="pri" data-x="tq" style="flex:none">Chercher</button></div>
+    ${v?`<dl class="dl" style="margin-top:14px"><dt>Véhicule</dt><dd>${esc(v.mk+' '+v.md)} · ${v.year}</dd><dt>Référence</dt><dd class="mono">${esc(v.ref)}</dd><dt>Équipements</dt><dd>${v.adas?'Caméra ADAS, capteur de pluie':'Sans caméra'}</dd><dt>Prix public HT</dt><dd>${eur2(700)}</dd><dt>Achat VSF</dt><dd>${eur2(700*.42)} · en stock plateforme</dd><dt>Achat Autover</dt><dd>${eur2(700*.44)} · livraison J+1</dd></dl>`:'<p class="muted" style="margin:10px 0 0">Saisissez une plaque pour trouver la référence et comparer les fournisseurs.</p>'}</div></div>
+  <div class="card"><h2>Barèmes assureurs</h2><p class="muted" style="margin:-6px 0 12px">Diffusés par la tête de réseau · version du 1er décembre · lecture seule en agence</p><div class="scroll"><table class="stack"><thead><tr><th>Assureur</th><th class="num">Pare-brise (MO)</th><th class="num">Calibrage</th><th class="num">Réparation</th><th>Franchise réparation</th><th>Canal</th></tr></thead><tbody>${INS.map((i,j)=>`<tr><td><b>${i}</b></td><td class="num">${eur2(60+j%3*5)}</td><td class="num">${eur2(150+j%4*5)}</td><td class="num">${eur2(79)}</td><td>Offerte</td><td>${CANAL(i)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>Conditions fournisseurs</h2><p class="muted" style="margin:-6px 0 12px">Valeurs fictives pour la démonstration</p><table class="lines"><tbody><tr><td>VSF · pare-brise</td><td class="num">remise 58 %</td></tr><tr><td>VSF · latérales et lunettes</td><td class="num">remise 50 %</td></tr><tr><td>Autover · pare-brise</td><td class="num">remise 56 %</td></tr><tr><td>Autover · latérales et lunettes</td><td class="num">remise 48 %</td></tr></tbody></table></div>`};
+
+/* --- Comptabilité --- */
+V.compta=()=>{const m=new Date(today.getFullYear(),today.getMonth()-X.cpt,1);const key=m.getFullYear()+'-'+m.getMonth();const inM=d=>d.getMonth()===m.getMonth()&&d.getFullYear()===m.getFullYear();
+  const inv=Ds().filter(d=>d.inv&&inM(d.date));const pay=Ds().filter(d=>d.payDa!=null&&inM(ago(d.payDa)));const ach=Ds().filter(d=>d.achat&&!d.achat.miss&&inM(d.date));
+  const ht=sum(inv,d=>d.ht),ttc=sum(inv,d=>d.ttc),a=sum(ach,d=>d.achat.cost),b=sum(pay,d=>d.ttc);
+  const E=[['411','Clients et assureurs',ttc,0],['706','Prestations de services',0,ht],['44571','TVA collectée',0,ttc-ht],['607','Achats de vitrage',a,0],['44566','TVA déductible',a*.2,0],['401','Fournisseurs VSF et Autover',0,a*1.2],['512','Banque (encaissements)',b,0],['411','Clients et assureurs (règlements)',0,b]];
+  const cl=X.closed[key];
+  return `<div class="head"><div><h1>Comptabilité · ${MO[m.getMonth()]} ${m.getFullYear()}</h1><p>Écritures générées automatiquement · export vers votre cabinet comptable</p></div><div class="actions"><select data-xf="cpt" aria-label="Mois">${[0,1,2,3,4,5].map(i=>{const x=new Date(today.getFullYear(),today.getMonth()-i,1);return `<option value="${i}" ${X.cpt===i?'selected':''}>${MO[x.getMonth()]} ${x.getFullYear()}</option>`}).join('')}</select></div></div>
+  <div class="kpis"><div class="kpi hl"><div class="s">Ventes HT</div><div class="v">${k(ht)}</div><div class="s">${inv.length} factures</div></div><div class="kpi"><div class="s">TVA à reverser</div><div class="v">${k(ttc-ht-a*.2)}</div><div class="s">collectée − déductible</div></div><div class="kpi"><div class="s">Achats HT</div><div class="v">${k(a)}</div><div class="s">${ach.length} pièces</div></div><div class="kpi"><div class="s">Encaissements</div><div class="v">${k(b)}</div><div class="s">${pay.length} règlements</div></div></div>
+  <div class="grid2"><div class="card"><h2>Balance du mois</h2><table class="lines"><thead><tr><th style="text-align:left">Compte</th><th class="num">Débit</th><th class="num">Crédit</th></tr></thead><tbody>${E.map(e=>`<tr><td><span class="mono">${e[0]}</span> ${e[1]}</td><td class="num">${e[2]?eur2(e[2]):''}</td><td class="num">${e[3]?eur2(e[3]):''}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="num">${eur2(sum(E,e=>e[2]))}</td><td class="num">${eur2(sum(E,e=>e[3]))}</td></tr></tbody></table></div>
+  <div class="card"><h2>Export et clôture</h2><div class="actions" style="flex-direction:column;align-items:stretch"><button data-x="fec">Exporter le fichier des écritures (FEC)</button><button data-x="fec">Exporter pour le cabinet (format Sage, Cegid, EBP)</button>${cl?`<div class="zt"><b>Mois clôturé</b> le ${ft(cl)}<br><span class="muted">Les factures de la période sont figées. Toute correction passe par un avoir.</span></div>`:X.cpt===0?`<div class="zt"><b>Mois en cours</b><br><span class="muted">La clôture sera possible à partir du 1er du mois suivant.</span></div>`:`<button class="pri" data-x="close-m" data-k="${key}">Clôturer ${MO[m.getMonth()]} ${m.getFullYear()}</button>`}</div><p class="muted" style="font-size:13px;margin:12px 0 0">Archivage 6 ans, conforme aux obligations fiscales.</p></div></div>
+  <div class="card"><h2>Journal des ventes</h2><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Pièce</th><th>Compte</th><th>Libellé</th><th class="num">Débit</th><th class="num">Crédit</th></tr></thead><tbody>${inv.slice(0,25).flatMap(d=>[[d,'411',d.ttc,0],[d,'706',0,d.ht],[d,'44571',0,d.ttc-d.ht]]).map(([d,c,de,cr])=>`<tr><td class="mono">${fd(d.date)}</td><td class="mono">${d.inv}</td><td class="mono">${c}</td><td>${esc(d.client)} · ${d.plate}</td><td class="num">${de?eur2(de):''}</td><td class="num">${cr?eur2(cr):''}</td></tr>`).join('')}</tbody></table></div></div>`};
+
+/* --- Paramètres --- */
+V.parametres=()=>{const CITY={'9112':'Ris-Orangis','9113':'Évry-Courcouronnes','9114':'Corbeil-Essonnes','9118':'Grigny','9119':'Viry-Châtillon','9120':'Savigny-sur-Orge','9121':'Draveil'};
+  return `<div class="head"><div><h1>Paramètres</h1><p>Agences, utilisateurs et droits, modèles de documents, raccordements · réservé à la direction</p></div></div>
+  <div class="filters">${segB('par',[['ag','Agences'],['us','Utilisateurs et droits'],['doc','Modèles'],['int','Raccordements']],X.par)}</div>
+  ${X.par==='ag'?`<div class="scroll"><table class="stack"><thead><tr><th>Code</th><th>Société</th><th>Ville</th><th>SIRET</th><th>Numérotation</th><th>Horaires</th><th>Véhicules de courtoisie</th></tr></thead><tbody>${AG.map((a,i)=>`<tr><td class="mono"><b>${a.id}</b></td><td>${esc(a.n)}</td><td>${CITY[a.id]}</td><td class="mono">000 000 00${i} 0001${i}</td><td class="mono">${a.id}1xxxxx</td><td>8 h – 18 h, sam. 9 h – 12 h</td><td>${FL.filter(v=>v.ag===a.id).length}</td></tr>`).join('')}</tbody></table></div><p class="muted" style="font-size:13px;margin:0">SIRET fictifs pour la démonstration.</p>`:
+  X.par==='us'?`<div class="scroll"><table class="stack"><thead><tr><th>Utilisateur</th><th>Rôle</th><th>Agence</th><th>Double authentification</th><th>Dernier accès</th><th></th></tr></thead><tbody><tr><td><b>${esc(ME.n)}</b></td><td>Direction</td><td>Toutes</td><td><span class="chip ok">Clé de sécurité</span></td><td>à l'instant</td><td></td></tr>${US.map((u,i)=>`<tr><td><b>${esc(u.n)}</b></td><td>${u.r}</td><td>${u.ag}</td><td><span class="chip ok">${u.r==='Gérant'?'Clé de sécurité':'Application'}</span></td><td>${u.last}</td><td>${u.on?`<button data-x="us-off" data-id="${i}">Désactiver</button>`:`<span class="chip bad">Désactivé</span> <button data-x="us-off" data-id="${i}">Réactiver</button>`}</td></tr>`).join('')}</tbody></table></div>
+    <div class="card"><h2>Droits par rôle</h2><div class="scroll"><table class="stack mx"><thead><tr><th>Fonction</th>${ROLES.map(r=>`<th>${r}</th>`).join('')}</tr></thead><tbody>${RIGHTS.map(r=>`<tr><td>${r[0]}</td>${[...r[1]].map(c=>`<td>${c==='1'?'<span class="yes">Oui</span>':'<span class="muted">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`:
+  X.par==='doc'?`<div class="grid2">${[['SMS de confirmation de rendez-vous','Bonjour {prenom}, votre pose {prestation} est confirmée le {date} à {heure} à l\'agence {agence}. Pensez à votre carte grise. STOP au 36180'],['SMS de relance d\'impayé','Bonjour {prenom}, sauf erreur la facture {facture} de {montant} reste à régler. Paiement sécurisé : {lien}'],['Mentions du devis','Devis valable 30 jours. Prise en charge selon votre contrat d\'assurance. Cession de créance possible au profit de l\'agence.'],['Pied de facture','Facture électronique Factur-X · pénalités de retard 3 fois le taux légal · indemnité forfaitaire de recouvrement 40 €']].map(t=>`<div class="card"><h2>${t[0]}</h2><textarea rows="4">${esc(t[1])}</textarea></div>`).join('')}</div>`:
+  `<div class="ints">${[['Plateforme agréée (factures électroniques)','Connectée','ok','Émission et réception Factur-X, e-reporting'],['DARVA (assureurs)','Agrément en cours','warn','Ordres de mission et factures assureurs'],['VSF','Import de fichiers','mint','Bons de livraison et factures mensuelles'],['Autover','Import du tarif','mint','Tarif complet xlsx, commandes'],['SMS et e-mail','Connecté','ok','Confirmations, relances, avis'],['Données véhicule (immatriculation)','Connecté','ok','Modèle, équipements, référence vitrage'],['Banque (rapprochement)','À configurer','','Virements assureurs lettrés automatiquement'],['Paiement en ligne','Connecté','ok','Lien de paiement dans les relances']].map(x=>`<div class="card"><h3>${x[0]}</h3><span class="chip ${x[2]}" style="margin:8px 0;display:inline-block">${x[1]}</span><p class="muted" style="margin:0;font-size:14px">${x[3]}</p></div>`).join('')}</div>`}`};
+
+/* --- actions --- */
+document.addEventListener('click',e=>{const t=e.target.closest('[data-x]');if(!t)return;const a=t.dataset.x,id=t.dataset.id;
+  if(a==='set'){const v=t.dataset.v;X[t.dataset.k]=/^\d+$/.test(v)?+v:v;if(t.dataset.k==='seg')X.tpl=null;render();return}
+  if(a==='cli'){X.cli=id;const c=[...CM.values()].find(x=>x.id===id);log(ME.n,'Ouverture de la fiche client',id+' · '+c.n);render();window.scrollTo(0,0);return}
+  if(a==='cli-back'){X.cli=null;render();return}
+  const C=id&&[...CM.values()].find(x=>x.id===id);
+  if(a==='cli-rev'){X.rev[id]=1;log(ME.n,'Affichage des coordonnées','fiche '+id+' · '+C.n);render();return}
+  if(a==='cli-call'){C.tl.push({t:Date.now(),k:'Appel',s:'Appel sortant depuis la fiche',u:ME.n});log(ME.n,'Appel client',id);toast('Appel lancé via la téléphonie de l\'agence (démonstration)');render();return}
+  if(a==='cli-note'){const v=($('#xnx').value||'').trim();if(!v){toast('Écrivez le contenu de l\'échange');return}C.tl.push({t:Date.now(),k:X.nt,s:v,u:ME.n});log(ME.n,'Historique client',id+' · '+X.nt);render();return}
+  if(a==='cli-dev'){nv.client=C.n;nv.phone=C.phone;nv.ag=C.ag;location.hash='nouveau';return}
+  if(a==='cli-exp'){log(ME.n,'Export RGPD',id+' · '+C.n);toast('Export RGPD préparé : fiche, dossiers, photos et historique (démonstration)');return}
+  if(a==='cli-del'){log(ME.n,'Demande d\'effacement RGPD',id);C.tl.push({t:Date.now(),k:'RGPD',s:'Demande d\'effacement enregistrée, réponse sous 30 jours. Les factures restent conservées 10 ans (obligation légale).',u:ME.n});toast('Demande d\'effacement enregistrée');render();return}
+  if(a==='ap-visit'){const p=AP.find(x=>x.id===id);log(ME.n,'Visite partenaire',p.n);toast('Visite enregistrée chez '+p.n);return}
+  if(a==='pr-next'){const p=PR[+id];p.stg++;log(ME.n,'Prospection',p.n+' · '+STG[p.stg]);if(p.stg===4){AP.push({id:'P'+(AP.length+1),n:p.n,t:p.t,ag:p.ag,c:'—',rt:30});toast(p.n+' devient partenaire')}render();return}
+  if(a==='pr-add'){const v=($('#xpn').value||'').trim();if(!v){toast('Saisissez un nom');return}PR.push({n:v,t:'Garage',stg:0,ag:cur==='all'?'9114':cur,pot:10});log(ME.n,'Nouveau prospect',v);render();return}
+  if(a==='rej-fix'){const d=D.find(x=>x.id===id);d.edi='Reçue par l\'assureur';TK.forEach(t=>{if(t.id===id&&t.kind==='Facturation')t.done=true});log(ME.n,'Facture corrigée et renvoyée',d.inv+' · '+d.ins);toast('Facture '+d.inv+' corrigée et renvoyée à '+d.ins);render();return}
+  if(a==='tk-add'){const v=($('#xtt').value||'').trim();if(!v){toast('Décrivez la tâche');return}addTk(v,+$('#xtd').value,$('#xtw').value,cur==='all'?'9114':cur,null,'Manuelle');TK.sort((a,b)=>a.due-b.due);log(ME.n,'Tâche créée',v);render();return}
+  if(a==='cp-send'){const all=clients();const s=SEG.find(x=>x.id===X.seg);const n=all.filter(s.f).filter(x=>x.c.optSms).length;CP.unshift({d:new Date(),n:s.n.split(' :')[0],seg:s.n,sent:n,clic:0,rdv:0});log(ME.n,'Campagne SMS',s.n+' · '+n+' destinataires');toast(n+' SMS programmés (démonstration : aucun envoi réel)');render();return}
+  if(a==='av-call'){const d=D.find(x=>x.id===id);addTk('Rappeler '+d.client+' après son avis '+d.note+'/5',0,'Gérant',d.ag,d.id,'Satisfaction');TK.sort((a,b)=>a.due-b.due);toast('Rappel ajouté aux tâches du jour');return}
+  if(a==='av-ask'){X.avFor=id;render();window.scrollTo(0,0);return}
+  if(a==='av-no'){X.avFor=null;render();return}
+  if(a==='av-ok'){const d=D.find(x=>x.id===id);const mt=Math.min(d.ttc,Math.max(0,+$('#xav').value||0));if(!mt){toast('Montant invalide');return}const n='AV'+d.ag+String(500+X.av.length+1).padStart(5,'0');X.av.unshift({n,d:new Date(),id:d.id,inv:d.inv,cl:d.client,ag:d.ag,m:$('#xam').value,mt});d.av=(d.av||0)+mt;log(ME.n,'Avoir émis',n+' sur '+d.inv+' · '+eur2(mt));X.avFor=null;X.fac='av';toast('Avoir '+n+' émis et transmis à la plateforme agréée');render();return}
+  if(a==='bord'){const ch=Ds().filter(d=>d.mode==='Chèque'&&!d.remis);const n='REM-'+String(3100+X.bord.length);X.bord.unshift({n,d:new Date(),nb:ch.length,mt:sum(ch,d=>d.ttc)});ch.forEach(d=>d.remis=true);log(ME.n,'Remise en banque',n+' · '+ch.length+' chèques');toast('Bordereau '+n+' prêt à imprimer');render();return}
+  if(a==='z'){const p=Ds().filter(d=>d.payDa===0);const z={n:String(X.z.length+1).padStart(4,'0'),d:new Date(),nb:p.length,mt:sum(p,d=>d.ttc)};z.h=fnv(z.n+z.d.getTime()+z.mt);X.z.unshift(z);log(ME.n,'Clôture de caisse','n° '+z.n+' · '+eur2(z.mt));toast('Caisse clôturée');render();return}
+  if(a==='cmd-add'){const s=SC[+id];s.cmd=true;const c={n:'CMD-'+(++cmdN),sup:s.lib.startsWith('Colle')||s.lib.startsWith('Primaire')?'VSF':'Autover',ag:s.ag,da:0,lines:1,mt:Math.round((s.min*2-s.q)*14),st:'En attente'};CMD.unshift(c);log(ME.n,'Commande fournisseur',c.n+' · '+s.lib);toast('Commande '+c.n+' préparée, à valider chez '+c.sup);render();return}
+  if(a==='cmd-rec'){const c=CMD.find(x=>x.n===id);c.st='Reçue';SC.filter(s=>s.cmd&&s.ag===c.ag).forEach(s=>{s.q=s.min*2;s.cmd=false});log(ME.n,'Réception commande',c.n);toast('Commande '+c.n+' réceptionnée, stock mis à jour');render();return}
+  if(a==='xls'||a==='fec'){log(ME.n,'Export',a==='xls'?'statistiques':'écritures comptables');toast('Fichier préparé · le téléchargement est désactivé dans cette démonstration');return}
+  if(a==='close-m'){X.closed[t.dataset.k]=new Date();log(ME.n,'Clôture mensuelle',t.dataset.k);toast('Mois clôturé : factures figées');render();return}
+  if(a==='tq'){X.tq=$('#xtq').value.toUpperCase();if(!lookup(X.tq))toast('Plaque incomplète');render();return}
+  if(a==='us-off'){const u=US[+id];u.on=!u.on;log(ME.n,u.on?'Compte réactivé':'Compte désactivé',u.n);toast(u.on?'Compte réactivé':'Accès de '+u.n+' coupé immédiatement');render();return}
+});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.xc){const c=[...CM.values()].find(x=>x.id===t.dataset.id);c[t.dataset.xc]=t.checked;log(ME.n,'Consentement modifié',c.id+' · '+t.dataset.xc+' '+(t.checked?'oui':'non'));toast('Consentement enregistré et horodaté');return}
+  if(t.dataset.xt){const k=TK.find(x=>x.k===+t.dataset.xt);k.done=t.checked;if(t.checked)log(ME.n,'Tâche terminée',k.t);render();return}
+  if(t.dataset.xf){const f=t.dataset.xf;X[f]=f==='cpt'?+t.value:t.value;if(f!=='tpl')render();else render()}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.xq){X[t.dataset.xq]=t.value;const p=t.selectionStart;render();const n=document.querySelector('[data-xq="'+t.dataset.xq+'"]');if(n){n.focus();n.setSelectionRange(p,p)}}
+  if(t.id==='xtpl'){X.tpl=t.value;const b=document.querySelector('.bub');if(b){const all=clients();const ok=all.filter(SEG.find(x=>x.id===X.seg).f).filter(x=>x.c.optSms);b.textContent=t.value.replace('{prenom}',ok[0]?ok[0].c.n.split(' ')[0]:'Camille').replace('{agence}',cur==='all'?'Corbeil':agN(cur).split(' · ')[1]||agN(cur)).replace('{lien}','bsf.li/a7K2')}}});
+$('#gq').addEventListener('keydown',e=>{if(e.key==='Enter'){flt.q=e.target.value.trim();flt.st='tous';e.target.value='';if(location.hash==='#dossiers')render();else location.hash='dossiers'}});
+
+/* rendu */
+const render=()=>{
+  $('#view').innerHTML=V[view]();
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+  $('#nD').textContent=Ds().filter(d=>['Devis','Planifié','Posé'].includes(d.st)).length;
+  $('#nU').textContent=dues().length;
+  $('#nA').textContent=achats().filter(d=>aSt(d)[1]!=='ok').length;
+  const q=$('#q');if(q){q.addEventListener('input',e=>{flt.q=e.target.value;const p=e.target.selectionStart;render();const n=$('#q');n.focus();n.setSelectionRange(p,p)})}
+  const bind=(id,f)=>{const el=$(id);if(el)el.addEventListener('change',f)};
+  bind('#ni',e=>{nv.ins=e.target.value;render()});bind('#nf',e=>{nv.fr=e.target.value;render()});
+  bind('#nc',e=>nv.client=e.target.value);bind('#nt',e=>nv.phone=e.target.value);bind('#na',e=>nv.ag=e.target.value);
+  $('#nC').textContent=FL.filter(v=>(cur==='all'||v.ag===cur)&&v.st==='Disponible').length;
+  $('#nO').textContent=Ds().filter(d=>d.rdv&&d.rdv.day===0&&d.st==='Planifié').length;
+  padsInit();
+  {const n=TK.filter(t=>!t.done&&t.due<=0&&(cur==='all'||t.ag===cur)).length;$('#nT').textContent=n}
+  const rb=(id,f)=>{const el=$(id);if(el)el.addEventListener('input',e=>{rv[f]=e.target.value;if(f==='plate'){const b=$('[data-act=rdv-ok]');if(b)b.disabled=!(rv.slot&&rv.plate.length>4)}})};rb('#rp','plate');rb('#rn','name');rb('#rph','phone');
+  bind('#ra',e=>rv.ag=e.target.value);bind('#ri',e=>rv.ins=e.target.value);
+  const np=$('#np');if(np)np.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doLook()}});
+};
+const doLook=()=>{nv.plate=$('#np').value.toUpperCase();nv.veh=lookup(nv.plate);if(!nv.veh)toast('Plaque incomplète');render()};
+const route=()=>{const h=location.hash.slice(1);view=V[h]?h:'tableau';render();window.scrollTo(0,0)};
+window.addEventListener('hashchange',()=>{if($('#app').style.display==='grid')route()});
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-open],[data-act],[data-st],[data-type],[data-rel],[data-dus],[data-ach],[data-slot],[data-rt]');if(!t)return;
+  if(t.dataset.open){e.preventDefault();openD(t.dataset.open);return}
+  if(t.dataset.st&&t.tagName==='A'){flt.st=t.dataset.st;return}
+  if(t.dataset.st){flt.st=t.dataset.st;render();return}
+  if(t.dataset.rt){rv.t=t.dataset.rt;render();return}
+  if(t.dataset.slot){rv.slot=t.dataset.slot;render();return}
+  if(t.dataset.type){nv.t=t.dataset.type;render();return}
+  if(t.dataset.dus){dusF=t.dataset.dus;render();return}
+  if(t.dataset.ach){achF=t.dataset.ach==='1';render();return}
+  if(t.dataset.rel){const d=D.find(x=>x.id===t.dataset.rel);d.relance=new Date();log(ME.n,'Relance envoyée',d.inv+' · e-mail et SMS');toast('Relance envoyée par e-mail et SMS');render();return}
+  const a=t.dataset.act,d=D.find(x=>x.id===t.dataset.id);
+  if(a==='close')closeD();
+  if(a&&a.startsWith('vc-')){const v=FL.find(x=>x.id===t.dataset.v);
+    if(a==='vc-open'){const m=t.dataset.m;if(m==='out'){v.draft={dos:'',back:isoD(new Date(today.getTime()+864e5)),permis:'',pexp:'',photos:{},pts:{},dmg:{},fuel:v.fuel,km:String(v.km),cond:false,sigOut:null}}else{const L=v.loan;if(L.seed&&!L.photos.avant){VSL.forEach(s=>{L.photos[s[0]]=demoCar(v,s[0],L.out);L.pts[s[0]]=L.out.getTime()});L.photos.permis=demoCar(v,'permis',L.out);L.sigOut=demoSig()}L.retPhotos=L.retPhotos||{};L.retPts=L.retPts||{};L.retDmg=L.retDmg||{};if(L.kmIn==null)L.kmIn='';if(L.fuelIn==null)L.fuelIn=L.fuel;if(L.bill==null)L.bill=true}
+      vcSel={id:v.id,mode:m};log(ME.n,m==='out'?'Préparation d\'un prêt':'Ouverture du retour de prêt',v.plate);render();window.scrollTo(0,0);return}
+    if(a==='vc-back'){vcSel=null;render();return}
+    if(a==='vc-maint'){v.st=v.st==='Entretien'?'Disponible':'Entretien';log(ME.n,'Véhicule de courtoisie',v.plate+' · '+v.st);render();return}
+    if(a==='vc-rel'){log(ME.n,'Relance retour véhicule',v.plate+' · '+v.loan.client);toast('SMS de relance envoyé au client');return}
+    if(a==='vc-demo-out'){const x=v.draft;const now=new Date();if(!x.dos){const c=Ds().find(d=>(d.st==='Planifié'||d.st==='Posé')&&!d.vc&&d.ag===v.ag)||Ds().find(d=>(d.st==='Planifié'||d.st==='Posé')&&!d.vc);x.dos=c.id}x.permis=x.permis||'14CD58213';x.pexp=x.pexp||'2032-03-31';VSL.concat([['permis']]).forEach(s=>{if(!x.photos[s[0]]){x.photos[s[0]]=demoCar(v,s[0],now);x.pts[s[0]]=now.getTime()}});if(!Object.keys(x.dmg).length)x.dmg={avd:'Rayure'};x.cond=true;x.sigOut=x.sigOut||demoSig();render();return}
+    if(a==='vc-go'){const x=v.draft;const d=D.find(y=>y.id===x.dos);v.loan={dos:d.id,client:d.client,out:new Date(),back:new Date(x.back+'T18:00'),km:+String(x.km).replace(/\D/g,'')||v.km,fuel:x.fuel,permis:x.permis,pexp:x.pexp,photos:x.photos,pts:x.pts,dmg:x.dmg,cond:true,sigOut:x.sigOut};v.km=v.loan.km;v.fuel=x.fuel;v.draft=null;v.st='Prêté';d.vc=v.id;vcSel=null;log(ME.n,'Départ véhicule de courtoisie',v.plate+' · dossier '+d.id+' · '+Object.keys(x.photos).length+' photos, contrat signé');toast('Départ validé : état des lieux signé et rattaché au dossier '+d.id);render();return}
+    if(a==='vc-demo-in'){const L=v.loan;const now=new Date();L.kmIn=L.kmIn||String(L.km+137);L.fuelIn=Math.max(0,L.fuel-1);VSL.forEach(s=>{if(!L.retPhotos[s[0]]){L.retPhotos[s[0]]=demoCar(Object.assign({},v,{loan:Object.assign({},L,{km:+L.kmIn,fuel:L.fuelIn})}),s[0],now);L.retPts[s[0]]=now.getTime()}});L.sigIn=L.sigIn||demoSig();render();return}
+    if(a==='vc-end'){const L=v.loan;const b=vcBill(v);const d=D.find(y=>y.id===L.dos);v.hist.unshift({client:L.client,out:L.out,ret:new Date(),km:b.dk,frais:L.bill?b.tot:0});v.km=+String(L.kmIn).replace(/\D/g,'');v.fuel=L.fuelIn;v.st='Disponible';if(d){d.vc=null;if(L.bill&&b.tot>0)d.extra=(d.extra||0)+b.tot}log(ME.n,'Retour véhicule de courtoisie',v.plate+' · '+b.dk+' km · '+Object.keys(L.retDmg).length+' nouveau(x) dégât(s) · frais '+eur2(b.tot));toast('Prêt clôturé'+(L.bill&&b.tot>0?' · '+eur2(b.tot)+' ajoutés au dossier '+L.dos:''));v.loan=null;vcSel=null;render();return}
+  }
+  if(a==='vc-fuel'){const [k,id]=t.dataset.k.split('|');const o=vcObj(k,id);o[k==='vo'?'fuel':'fuelIn']=+t.dataset.n;render();return}
+  if(a==='pad-clear'){const [o,p]=padT(t.dataset.k);o[p]=null;render();return}
+  if(a==='or-start'){ORd(d).t0=Date.now();log('Technicien T. Roux · 9114','Début d\'intervention','OR-'+d.id);render();return}
+  if(a==='or-stop'){ORd(d).t1=Date.now();log('Technicien T. Roux · 9114','Fin d\'intervention','OR-'+d.id);render();return}
+  if(a==='or-cal'){ORd(d).calOk=t.dataset.v==='1';log('Technicien T. Roux · 9114','Calibrage ADAS',(t.dataset.v==='1'?'réussi':'échec')+' · OR-'+d.id);render();return}
+  if(a==='rdv-new'){rv={plate:'',t:'pb',ag:rv.ag,slot:null,name:'',phone:'',ins:'Maif',done:null};render();return}
+  if(a==='rdv-ok'){const [day,h]=rv.slot.split('-').map(Number);const v=lookup(rv.plate)||{mk:'Renault',md:'Clio V',adas:true};seq++;const ttc=rv.t==='rep'?94.8:780;const nd={id:rv.ag+'-'+seq,ag:rv.ag,da:0,date:new Date(),plate:rv.plate.toUpperCase(),mk:v.mk,md:v.md,adas:v.adas&&rv.t==='pb',t:rv.t,ins:rv.ins,client:rv.name||'Client en ligne',pro:false,phone:rv.phone||'06 55 55 55 55',email:'client@exemple.fr',ht:Math.round(ttc/1.2*100)/100,ttc,fr:rv.t==='rep'?0:75,st:'Planifié',inv:null,clientPaid:false,relance:null,sup:rv.t==='rep'?null:'VSF',achat:null,cost:Math.round(ttc*.3),rdv:{day,h,tech:'T. Roux'}};
+    D.unshift(nd);log('Client (site web)','Rendez-vous pris en ligne',nd.id+' · '+nd.plate);rv.done={id:nd.id,plate:nd.plate,t:nd.t,ag:nd.ag,when:wk()[day].toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})+' à '+h+' h'};toast('Rendez-vous ajouté au planning');render();return}
+  if(a==='tab'){const on=document.body.classList.toggle('tab');$('#tabBtn').textContent=on?'Quitter le mode tablette':'Mode tablette technicien';$('#whoN').textContent=on?'T. Roux · technicien':ME.n+(ME.r?' · '+ME.r:'');$('#whoA').textContent=on?'TR':ini(ME.n);if(on){log('Technicien T. Roux · 9114','Connexion','Tablette atelier · double authentification validée');location.hash='atelier'}render();return}
+  if(a==='or-open'){orId=t.dataset.id;$('#veil').style.display='none';$('#drawer').classList.remove('open');log('Technicien T. Roux · 9114','Ouverture de l\'ordre de réparation','OR-'+orId);if(location.hash!=='#atelier')location.hash='atelier';else render();window.scrollTo(0,0);return}
+  if(a==='or-back'){orId=null;render();return}
+  if(a==='or-demo'){const o=ORd(d);const now=Date.now();['carro','degats','capteurs','ref','protec'].forEach(c=>o.checks[c]=true);o.km=o.km||'84 250';o.lot=o.lot||'43R-001237';SLOTS.forEach(x=>{if((x[2]||(x[0]==='adas'&&d.adas))&&!o.photos[x[0]]){o.photos[x[0]]=demoPic(x[1]);o.pts[x[0]]=now}});if(d.t!=='rep'){o.glot=o.glot||'SK-24-0918';o.gexp=!o.gexp||glueBad(o)?isoD(new Date(today.getTime()+120*864e5)):o.gexp;o.recy=true}if(!o.t1){o.t0=Math.min(o.t0||now,now-52*60000);o.t1=now}if(d.adas){o.att=o.att||{};const pl=d.plate.replace(/-/g,'');[['in','TGS3_diag_entree_'],['cal','Rapport_recalibrage_'],['out','TGS3_diag_sortie_']].forEach(([k,n],i)=>{if(!o.att[k])o.att[k]={name:n+pl+'.pdf',type:'application/pdf',size:[184000,96000,171000][i],ts:now-(40-i*18)*60000}});o.dtcIn=o.dtcIn||'B1A26 caméra avant non calibrée';o.calOk=true;o.outOk='Aucun défaut'}CONS.forEach(c=>o.cons[c[0]]=true);o.sig=o.sig||demoSig();render();return}
+  if(a==='or-close'){const o=ORd(d);d.st='Posé';if(d.sup&&!d.achat)d.achat={ref:(d.sup==='VSF'?'BL':'7220')+String(Math.floor(100000+Math.random()*899999)),cost:d.cost};log('Technicien T. Roux · 9114','Ordre de réparation clôturé','OR-'+d.id+' · '+Object.keys(o.photos).length+' photos, '+Math.round((o.t1-o.t0)/60000)+' min, signature client');toast('OR clôturé : bon d\'intervention généré, dossier prêt à facturer');render();window.scrollTo(0,0);return}
+  if(a==='look')doLook();
+  if(a==='reveal'){shown[d.id]=1;log(ME.n,'Affichage des coordonnées',d.id+' · '+d.client);drawD(d)}
+  if(a==='plan'){d.st='Planifié';d.rdv={day:1,h:10,tech:'T. Roux'};log(ME.n,'Modification du dossier',d.id+' · pose planifiée');toast('Pose planifiée, SMS de confirmation envoyé au client');drawD(d)}
+  if(a==='pose'){d.st='Posé';if(d.sup&&!d.achat)d.achat={ref:(d.sup==='VSF'?'BL':'7220')+String(Math.floor(100000+Math.random()*899999)),cost:d.cost};log('Technicien T. Roux · 9114','Modification du dossier',d.id+' · posé, photos et signature');toast('Pose enregistrée, achat '+(d.sup||'')+' rapproché');drawD(d)}
+  if(a==='fact'){d.st='Facturé';d.inv=d.ag+String(120000+(++seq));log(ME.n,'Facture émise',d.inv+' · Factur-X déposée sur la plateforme agréée');toast('Facture '+d.inv+' émise et transmise');drawD(d)}
+  if(a==='pay'){d.st='Payé';log(ME.n,'Règlement enregistré',d.inv);toast('Règlement enregistré');drawD(d)}
+  if(a==='create'){const q=quote();seq++;const nd={id:nv.ag+'-'+seq,ag:nv.ag,da:0,date:new Date(),plate:nv.plate.toUpperCase(),mk:nv.veh.mk,md:nv.veh.md,adas:nv.veh.adas&&nv.t==='pb',t:nv.t,ins:nv.ins||null,client:nv.client||'Client comptoir',pro:false,phone:nv.phone||'06 12 34 56 78',email:'client@exemple.fr',ht:q.ht,ttc:q.ttc,fr:q.fr,st:'Devis',inv:null,clientPaid:false,relance:null,sup:nv.t==='rep'?null:'VSF',achat:null,cost:Math.round(q.L[0][1]*.42)};
+    D.unshift(nd);log(ME.n,'Création du devis',nd.id+' · '+nd.plate);nv={plate:'',veh:null,t:'pb',ins:'Maif',fr:75,client:'',phone:'',ag:nv.ag};toast('Devis créé');location.hash='dossiers';setTimeout(()=>openD(nd.id),50)}
+  if(a==='relall'){let n=0;dues().forEach(r=>{if(r.d.da>60&&!r.d.relance){r.d.relance=new Date();n++}});log(ME.n,'Relance envoyée',n+' factures de plus de 60 jours');toast(n+' relances envoyées');render()}
+  if(a==='verify'){let ok=true;for(let i=0;i<J.length-1;i++){if(!J[i].alert&&!J[i+1].alert&&J[i].prev!==J[i+1].h)ok=false}toast(ok?'Chaîne intègre : aucun événement modifié ni supprimé':'Rupture détectée dans la chaîne')}
+  if(a==='revoke'){t.outerHTML='<span class="chip">Révoqué</span>';log(ME.n,'Appareil révoqué','Accès retiré immédiatement');toast('Appareil révoqué')}
+});
+const padT=key=>{const [k,id]=key.split('|');if(k==='or')return [ORd(D.find(x=>x.id===id)),'sig'];const o=vcObj(k,id);return [o,k==='vo'?'sigOut':'sigIn']};
+const objF=(k,id)=>k==='or'?ORd(D.find(x=>x.id===id)):vcObj(k,id);
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset.ph&&t.files&&t.files[0]){const [k,id,slot]=t.dataset.ph.split('|');const o=objF(k,id);const ph=k==='vi'?'retPhotos':'photos',pt=k==='vi'?'retPts':'pts';if(o[ph][slot]&&o[ph][slot].startsWith('blob:'))URL.revokeObjectURL(o[ph][slot]);o[ph][slot]=URL.createObjectURL(t.files[0]);o[pt][slot]=Date.now();log(document.body.classList.contains('tab')?'Technicien T. Roux · 9114':ME.n,'Photo ajoutée',(k==='or'?'OR-':'')+id+' · '+slot);render();return}
+  if(t.dataset.att&&t.files&&t.files[0]){const [k,id,slot]=t.dataset.att.split('|');const o=objF(k,id);o.att=o.att||{};const f=t.files[0];o.att[slot]={name:f.name,type:f.type,size:f.size,ts:Date.now()};log('Technicien T. Roux · 9114','Pièce jointe calibrage',(k==='or'?'OR-':'')+id+' · '+f.name);render();return}
+  if(t.dataset.f){const [k,id,f]=t.dataset.f.split('|');const o=objF(k,id);const val=t.type==='checkbox'?t.checked:t.value;if(f.includes('.')){const [a,b]=f.split('.');o[a][b]=val}else o[f]=val;if(t.type==='checkbox'||t.tagName==='SELECT'||t.type==='date'||f==='kmIn')render()}
+});
+document.addEventListener('click',e=>{const z=e.target.closest('[data-zone]');if(!z)return;const [k,id,zone]=z.dataset.zone.split('|');const o=vcObj(k,id);const m=k==='vo'?o.dmg:o.retDmg;const i=DT.indexOf(m[zone]);if(i===DT.length-1)delete m[zone];else m[zone]=DT[i+1];render()});
+function padsInit(){document.querySelectorAll('canvas.pad').forEach(c=>{const [o,p]=padT(c.dataset.pad);const r=window.devicePixelRatio||1;c.width=c.clientWidth*r;c.height=c.clientHeight*r;const g=c.getContext('2d');g.scale(r,r);g.lineWidth=2.4;g.lineCap='round';g.strokeStyle='#0b0b0b';
+  if(o[p]){const im=new Image();im.onload=()=>g.drawImage(im,0,0,c.clientWidth,c.clientHeight);im.src=o[p]}else{g.fillStyle='#9a9a9a';g.font='15px Inter, sans-serif';g.fillText('Signez ici avec le doigt ou le stylet',16,30)}
+  let on=false,blank=!o[p];const pt=e=>{const b=c.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+  c.addEventListener('pointerdown',e=>{if(blank){g.clearRect(0,0,c.width,c.height);blank=false}on=true;c.setPointerCapture(e.pointerId);const [x,y]=pt(e);g.beginPath();g.moveTo(x,y)});
+  c.addEventListener('pointermove',e=>{if(!on)return;const [x,y]=pt(e);g.lineTo(x,y);g.stroke()});
+  c.addEventListener('pointerup',()=>{if(!on)return;on=false;o[p]=c.toDataURL('image/png');render()});
+})}
+function demoPic(label){const c=document.createElement('canvas');c.width=480;c.height=360;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,360);gr.addColorStop(0,'#cfe9f5');gr.addColorStop(1,'#6f8fa0');g.fillStyle=gr;g.fillRect(0,0,480,360);g.fillStyle='#1d2a33';g.beginPath();g.moveTo(40,300);g.quadraticCurveTo(60,90,240,70);g.quadraticCurveTo(420,90,440,300);g.quadraticCurveTo(240,280,40,300);g.fill();g.fillStyle='#cfe0f5';g.beginPath();g.moveTo(62,286);g.quadraticCurveTo(80,104,240,88);g.quadraticCurveTo(400,104,418,286);g.quadraticCurveTo(240,266,62,286);g.fill();g.fillStyle='rgba(255,255,255,.7)';g.beginPath();g.moveTo(110,250);g.quadraticCurveTo(140,140,220,110);g.lineTo(190,110);g.quadraticCurveTo(120,140,95,250);g.fill();return c.toDataURL('image/jpeg',.8)}
+function demoSig(){const c=document.createElement('canvas');c.width=600;c.height=180;const g=c.getContext('2d');g.lineWidth=3;g.strokeStyle='#0b0b0b';g.beginPath();g.moveTo(40,120);for(let x=40;x<420;x+=6)g.lineTo(x,110-Math.sin(x/18)*28-Math.cos(x/7)*8);g.stroke();return c.toDataURL('image/png')}
+$('#veil').addEventListener('click',closeD);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#drawer').classList.contains('open'))closeD()});
+}
+</script>
+</body>
+</html>
