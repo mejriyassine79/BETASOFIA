@@ -1,0 +1,103 @@
+id;type;nom;adresse;cp;ville;tel_portable;email;consent_sms;consent_email
+1;particulier;DUMONT Karim;12 rue Pasteur;91100;CORBEIL-ESSONNES;06 14 13 21 37;client1@exemple.fr;1;0
+2;particulier;MOREAU Nathan;90 rue Pasteur;91350;GRIGNY;06 53 45 29 37;client2@exemple.fr;0;1
+3;flotte;Batir Essonne;16 rue Pasteur;91540;MENNECY;06 20 80 47 90;client3@exemple.fr;1;0
+4;particulier;GUÉRIN Lucas;49 chemin du Moulin;91100;CORBEIL-ESSONNES;06 68 91 56 30;client4@exemple.fr;1;1
+5;particulier;ROBIN Julie;35 rue Victor Hugo;91450;ETIOLLES;06 97 51 17 39;client5@exemple.fr;0;0
+6;particulier;BRUNET Emma;19 chemin du Moulin;91250;SAINT-GERMAIN-LES-CORBEIL;06 27 41 81 78;client6@exemple.fr;1;0
+7;particulier;ROUSSEAU Nathan;102 rue Pasteur;91100;CORBEIL-ESSONNES;06 86 18 59 58;client7@exemple.fr;1;1
+8;particulier;FAURE Théo;56 allée des Tilleuls;91080;COURCOURONNES;06 68 10 43 74;client8@exemple.fr;0;0
+9;particulier;ROUSSEL Léna;118 rue des Lilas;91450;ETIOLLES;06 86 51 72 12;client9@exemple.fr;1;1
+10;particulier;RENAUD Karim;99 allée des Tilleuls;91100;CORBEIL-ESSONNES;06 26 94 70 80;client10@exemple.fr;1;0
+11;particulier;ROBIN Léna;58 avenue de la Gare;91080;COURCOURONNES;06 41 38 18 53;client11@exemple.fr;1;0
+12;flotte;Flotte Équinoxe;10 rue Victor Hugo;91000;EVRY-COURCOURONNES;06 45 95 72 37;client12@exemple.fr;1;0
+13;flotte;Flotte Équinoxe;55 rue Pasteur;91250;SAINT-GERMAIN-LES-CORBEIL;06 69 16 96 93;client13@exemple.fr;0;1
+14;particulier;BOYER Emma;32 avenue de la Gare;91450;ETIOLLES;06 66 80 22 16;client14@exemple.fr;1;0
+15;particulier;BLANCHARD Julie;1 rue Pasteur;91000;EVRY-COURCOURONNES;06 43 68 46 64;client15@exemple.fr;1;0
+16;particulier;MATHIEU Karim;8 place de la Mairie;91000;EVRY-COURCOURONNES;06 17 16 84 71;client16@exemple.fr;1;0
+17;particulier;CLÉMENT Lucas;114 rue Victor Hugo;91130;RIS-ORANGIS;06 84 86 15 89;client17@exemple.fr;1;0
+18;particulier;DUMONT Théo;59 place de la Mairie;91450;ETIOLLES;06 19 11 68 89;client18@exemple.fr;0;0
+19;flotte;Flotte Équinoxe;37 allée des Tilleuls;91130;RIS-ORANGIS;06 66 79 48 88;client19@exemple.fr;0;0
+20;particulier;FAURE Lucas;96 allée des Tilleuls;91350;GRIGNY;06 44 46 87 36;client20@exemple.fr;0;1
+21;particulier;LEFÈVRE Camille;43 allée des Tilleuls;91350;GRIGNY;06 91 43 30 66;client21@exemple.fr;1;1
+22;particulier;ROUSSEAU Mehdi;17 rue des Lilas;91220;BRETIGNY-SUR-ORGE;06 49 56 15 55;client22@exemple.fr;1;1
+23;particulier;BLANCHARD Mehdi;4 allée des Tilleuls;91450;ETIOLLES;06 52 62 95 41;client23@exemple.fr;1;0
+24;particulier;CHEVALIER Yanis;29 rue des Lilas;91080;COURCOURONNES;06 94 34 61 52;client24@exemple.fr;1;1
+25;particulier;BOYER Nathan;75 chemin du Moulin;91100;CORBEIL-ESSONNES;06 14 23 86 65;client25@exemple.fr;1;0
+26;flotte;Transports Delta;67 rue Victor Hugo;91250;SAINT-GERMAIN-LES-CORBEIL;06 56 65 18 95;client26@exemple.fr;0;0
+27;particulier;ROUSSEL Manon;25 rue Pasteur;91350;GRIGNY;06 95 58 96 32;client27@exemple.fr;1;1
+28;particulier;ROBIN Emma;87 rue Victor Hugo;91540;MENNECY;06 75 70 31 94;client28@exemple.fr;1;0
+29;particulier;MOREAU Hugo;32 boulevard de France;91450;ETIOLLES;06 88 19 68 63;client29@exemple.fr;0;0
+30;particulier;RENAUD Mehdi;29 allée des Tilleuls;91100;CORBEIL-ESSONNES;06 99 76 69 16;client30@exemple.fr;1;0
+31;particulier;LEMOINE Léna;55 boulevard de France;91540;MENNECY;06 30 70 67 43;client31@exemple.fr;0;0
+32;particulier;BOYER Lina;41 avenue de la Gare;91130;RIS-ORANGIS;06 27 29 39 59;client32@exemple.fr;1;0
+33;particulier;CLÉMENT Zoé;90 rue des Lilas;91250;SAINT-GERMAIN-LES-CORBEIL;06 83 58 71 10;client33@exemple.fr;0;1
+34;particulier;MASSON Camille;50 place de la Mairie;91250;SAINT-GERMAIN-LES-CORBEIL;06 95 96 61 31;client34@exemple.fr;0;0
+35;particulier;ROBIN Nathan;7 chemin du Moulin;91450;ETIOLLES;06 58 51 37 68;client35@exemple.fr;1;0
+36;particulier;GUÉRIN Inès;100 rue des Lilas;91080;COURCOURONNES;06 13 41 35 12;client36@exemple.fr;1;1
+37;particulier;RENAUD Nathan;40 avenue de la Gare;91100;CORBEIL-ESSONNES;06 84 13 49 83;client37@exemple.fr;1;0
+38;particulier;DUMONT Bastien;104 avenue de la Gare;91350;GRIGNY;06 82 15 54 78;client38@exemple.fr;1;1
+39;particulier;FONTAINE Manon;56 allée des Tilleuls;91540;MENNECY;06 76 93 44 88;client39@exemple.fr;0;0
+40;particulier;BOYER Emma;32 boulevard de France;91100;CORBEIL-ESSONNES;06 82 88 95 58;client40@exemple.fr;1;1
+41;particulier;ROUSSEL Camille;67 rue Victor Hugo;91350;GRIGNY;06 20 40 62 72;client41@exemple.fr;1;1
+42;particulier;CHEVALIER Zoé;48 boulevard de France;91130;RIS-ORANGIS;06 80 77 54 64;client42@exemple.fr;0;0
+43;particulier;FAURE Karim;98 allée des Tilleuls;91080;COURCOURONNES;06 34 37 71 45;client43@exemple.fr;0;0
+44;particulier;FONTAINE Karim;17 chemin du Moulin;91000;EVRY-COURCOURONNES;06 15 16 80 47;client44@exemple.fr;1;1
+45;particulier;BLANCHARD Hugo;33 boulevard de France;91080;COURCOURONNES;06 24 18 61 72;client45@exemple.fr;1;0
+46;flotte;Batir Essonne;77 rue Victor Hugo;91250;SAINT-GERMAIN-LES-CORBEIL;06 76 58 67 66;client46@exemple.fr;1;0
+47;particulier;BOYER Inès;21 rue Victor Hugo;91130;RIS-ORANGIS;06 32 80 19 30;client47@exemple.fr;1;1
+48;particulier;DUMONT Yanis;119 chemin du Moulin;91100;CORBEIL-ESSONNES;06 90 85 94 35;client48@exemple.fr;1;0
+49;particulier;ROBIN Lucas;60 chemin du Moulin;91350;GRIGNY;06 99 61 44 74;client49@exemple.fr;1;1
+50;flotte;Coursiers du Sud;106 chemin du Moulin;91000;EVRY-COURCOURONNES;06 83 15 32 70;client50@exemple.fr;1;1
+51;particulier;PERRIN Lucas;110 allée des Tilleuls;91080;COURCOURONNES;06 52 62 98 73;client51@exemple.fr;1;0
+52;flotte;Batir Essonne;106 rue des Lilas;91250;SAINT-GERMAIN-LES-CORBEIL;06 94 79 69 62;client52@exemple.fr;1;0
+53;particulier;ROBIN Rayan;16 rue des Lilas;91350;GRIGNY;06 90 87 40 30;client53@exemple.fr;1;1
+54;particulier;FONTAINE Théo;66 chemin du Moulin;91540;MENNECY;06 63 71 70 41;client54@exemple.fr;1;1
+55;particulier;PERRIN Léna;35 rue des Lilas;91250;SAINT-GERMAIN-LES-CORBEIL;06 46 48 85 84;client55@exemple.fr;0;1
+56;particulier;PERRIN Chloé;90 rue Victor Hugo;91540;MENNECY;06 83 59 39 62;client56@exemple.fr;1;0
+57;particulier;FAURE Emma;13 boulevard de France;91080;COURCOURONNES;06 11 28 62 93;client57@exemple.fr;0;1
+58;particulier;CLÉMENT Lina;81 boulevard de France;91220;BRETIGNY-SUR-ORGE;06 79 14 89 18;client58@exemple.fr;1;0
+59;particulier;MOREAU Hugo;42 rue des Lilas;91350;GRIGNY;06 47 55 57 65;client59@exemple.fr;1;0
+60;particulier;MASSON Zoé;19 rue Victor Hugo;91130;RIS-ORANGIS;06 69 91 42 68;client60@exemple.fr;1;1
+61;particulier;BRUNET Mehdi;89 chemin du Moulin;91350;GRIGNY;06 68 48 35 59;client61@exemple.fr;0;1
+62;particulier;BOYER Camille;73 rue des Lilas;91250;SAINT-GERMAIN-LES-CORBEIL;06 87 73 46 39;client62@exemple.fr;1;1
+63;flotte;Flotte Équinoxe;101 boulevard de France;91000;EVRY-COURCOURONNES;06 14 84 56 26;client63@exemple.fr;1;1
+64;particulier;BLANCHARD Sarah;117 boulevard de France;91350;GRIGNY;06 47 53 24 69;client64@exemple.fr;0;1
+65;particulier;ROUSSEL Lucas;59 place de la Mairie;91350;GRIGNY;06 96 96 43 84;client65@exemple.fr;1;0
+66;particulier;LEMOINE Yanis;83 avenue de la Gare;91080;COURCOURONNES;06 91 69 99 48;client66@exemple.fr;1;1
+67;particulier;ROBIN Adam;86 rue Pasteur;91250;SAINT-GERMAIN-LES-CORBEIL;06 85 29 63 93;client67@exemple.fr;1;1
+68;particulier;FAURE Adam;70 place de la Mairie;91080;COURCOURONNES;06 17 60 45 34;client68@exemple.fr;0;0
+69;flotte;Loca Plus Services;17 rue Victor Hugo;91080;COURCOURONNES;06 18 80 36 85;client69@exemple.fr;1;0
+70;particulier;FAURE Camille;17 rue des Lilas;91450;ETIOLLES;06 55 40 85 51;client70@exemple.fr;1;1
+71;particulier;ROBIN Léna;29 rue des Lilas;91100;CORBEIL-ESSONNES;06 94 76 48 68;client71@exemple.fr;1;1
+72;particulier;LEMOINE Manon;9 allée des Tilleuls;91080;COURCOURONNES;06 45 89 91 84;client72@exemple.fr;1;1
+73;particulier;BRUNET Karim;93 rue Victor Hugo;91100;CORBEIL-ESSONNES;06 65 67 39 62;client73@exemple.fr;1;1
+74;particulier;GARNIER Inès;107 avenue de la Gare;91540;MENNECY;06 21 65 22 57;client74@exemple.fr;0;0
+75;particulier;PICARD Hugo;37 chemin du Moulin;91250;SAINT-GERMAIN-LES-CORBEIL;06 55 23 83 74;client75@exemple.fr;1;0
+76;particulier;GAUTHIER Karim;99 rue des Lilas;91130;RIS-ORANGIS;06 87 94 98 44;client76@exemple.fr;1;1
+77;particulier;ROUSSEAU Camille;12 rue Victor Hugo;91100;CORBEIL-ESSONNES;06 58 63 68 53;client77@exemple.fr;1;1
+78;particulier;BOYER Emma;85 rue Pasteur;91100;CORBEIL-ESSONNES;06 72 87 66 63;client78@exemple.fr;1;0
+79;particulier;LEFÈVRE Yanis;51 rue des Lilas;91350;GRIGNY;06 10 36 48 37;client79@exemple.fr;0;0
+80;particulier;HENRY Karim;107 place de la Mairie;91130;RIS-ORANGIS;06 19 60 15 65;client80@exemple.fr;1;0
+81;flotte;Flotte Équinoxe;22 boulevard de France;91000;EVRY-COURCOURONNES;06 98 56 21 65;client81@exemple.fr;0;1
+82;particulier;GARNIER Léna;82 avenue de la Gare;91450;ETIOLLES;06 77 75 34 54;client82@exemple.fr;1;0
+83;particulier;BLANCHARD Rayan;60 boulevard de France;91100;CORBEIL-ESSONNES;06 97 82 92 91;client83@exemple.fr;0;1
+84;particulier;MATHIEU Hugo;46 avenue de la Gare;91350;GRIGNY;06 49 69 67 14;client84@exemple.fr;1;0
+85;particulier;ROBIN Zoé;84 rue Victor Hugo;91000;EVRY-COURCOURONNES;06 51 87 70 74;client85@exemple.fr;1;1
+86;particulier;ROBIN Léna;67 allée des Tilleuls;91540;MENNECY;06 56 57 46 59;client86@exemple.fr;1;1
+87;particulier;CHEVALIER Sarah;93 allée des Tilleuls;91250;SAINT-GERMAIN-LES-CORBEIL;06 52 20 84 94;client87@exemple.fr;1;1
+88;particulier;ROUSSEAU Léna;12 rue Pasteur;91080;COURCOURONNES;06 75 56 12 56;client88@exemple.fr;1;0
+89;particulier;HENRY Karim;107 rue des Lilas;91100;CORBEIL-ESSONNES;06 94 53 89 26;client89@exemple.fr;1;1
+90;particulier;ROBIN Bastien;37 boulevard de France;91130;RIS-ORANGIS;06 39 78 40 49;client90@exemple.fr;0;0
+91;particulier;HENRY Léna;54 allée des Tilleuls;91250;SAINT-GERMAIN-LES-CORBEIL;06 35 87 27 42;client91@exemple.fr;1;1
+92;particulier;ROBIN Léna;19 rue Pasteur;91350;GRIGNY;06 21 38 67 54;client92@exemple.fr;0;1
+93;flotte;Coursiers du Sud;84 place de la Mairie;91100;CORBEIL-ESSONNES;06 28 27 14 46;client93@exemple.fr;0;1
+94;particulier;ROUSSEL Bastien;68 rue Pasteur;91450;ETIOLLES;06 24 46 40 48;client94@exemple.fr;1;1
+95;flotte;Batir Essonne;31 allée des Tilleuls;91220;BRETIGNY-SUR-ORGE;06 47 64 10 88;client95@exemple.fr;1;0
+96;particulier;HENRY Karim;3 rue Pasteur;91220;BRETIGNY-SUR-ORGE;06 70 15 91 59;client96@exemple.fr;0;1
+97;particulier;ROUSSEAU Hugo;46 place de la Mairie;91080;COURCOURONNES;06 92 32 97 69;client97@exemple.fr;0;1
+98;flotte;Transports Delta;41 chemin du Moulin;91130;RIS-ORANGIS;06 75 60 79 70;client98@exemple.fr;1;0
+99;particulier;GAUTHIER Julie;96 boulevard de France;91080;COURCOURONNES;06 59 53 33 73;client99@exemple.fr;1;1
+100;particulier;ROUSSEL Théo;42 avenue de la Gare;91450;ETIOLLES;06 20 51 94 47;client100@exemple.fr;1;0
+101;particulier;LEMOINE Mehdi;36 rue des Lilas;91080;COURCOURONNES;06 19 95 91 61;client101@exemple.fr;1;0
+102;particulier;RENAUD Adam;47 rue Pasteur;91130;RIS-ORANGIS;06 82 14 87 29;client102@exemple.fr;1;0
